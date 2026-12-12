@@ -31,8 +31,21 @@ describe('parseDecimal', () => {
     expect(parseDecimal('1,5/3')).toBe(0.5)
   })
 
+  it('принимает обратный слэш и юникодный разделитель дроби', () => {
+    expect(parseDecimal('1\\2')).toBe(0.5)
+    expect(parseDecimal('3\\4')).toBe(0.75)
+    expect(parseDecimal('1⁄2')).toBe(0.5)
+  })
+
+  it('понимает смешанные числа', () => {
+    expect(parseDecimal('1 1/2')).toBe(1.5)
+    expect(parseDecimal('2 3\\4')).toBe(2.75)
+  })
+
   it('не делит на ноль', () => {
     expect(parseDecimal('1/0')).toBeNaN()
+    expect(parseDecimal('1\\0')).toBeNaN()
+    expect(parseDecimal('1 1/0')).toBeNaN()
   })
 
   it('возвращает NaN для мусора', () => {

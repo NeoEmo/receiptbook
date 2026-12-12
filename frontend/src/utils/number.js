@@ -1,6 +1,21 @@
+// разделители дроби, которые люди реально набирают: «/», «\» и юникодный «⁄»
+const FRACTION_SEPARATOR = String.raw`[/\\⁄]`
+
+const MIXED_FRACTION_PATTERN = new RegExp(
+  String.raw`^(\d+)\s+(\d+(?:[.,]\d+)?)` + FRACTION_SEPARATOR + String.raw`(\d+(?:[.,]\d+)?)$`,
+)
+
+const FRACTION_PATTERN = new RegExp(
+  String.raw`^(\d+(?:\.\d+)?)` + FRACTION_SEPARATOR + String.raw`(\d+(?:\.\d+)?)$`,
+)
+
+function toNumber(value) {
+  return Number(String(value).replace(',', '.'))
+}
+
 /**
- * Разбирает число, введённое человеком: понимает запятую как десятичный разделитель
- * и игнорирует пробелы (в том числе неразрывные).
+ * Разбирает число, введённое человеком: понимает запятую как десятичный разделитель,
+ * дроби вида «1/2», «1\2» или «1⁄2» и смешанные числа «1 1/2», игнорирует пробелы.
  * @param {string|number|null|undefined} value введённое значение
  * @returns {number|null} число, null для пустой строки или NaN для мусора
  */
@@ -9,16 +24,29 @@ export function parseDecimal(value) {
     return null
   }
 
-  const normalized = String(value)
-    .replace(/\s+/g, '')
-    .replace(',', '.')
+  const raw = String(value).trim()
+
+  // смешанное число проверяем до удаления пробелов: «1 1/2» = 1.5
+  const mixed = raw.match(MIXED_FRACTION_PATTERN)
+
+  if (mixed) {
+    const denominator = toNumber(mixed[3])
+
+    if (denominator === 0) {
+      return Number.NaN
+    }
+
+    return toNumber(mixed[1]) + toNumber(mixed[2]) / denominator
+  }
+
+  const normalized = raw.replace(/\s+/g, '').replace(',', '.')
 
   if (!normalized) {
     return null
   }
 
-  // «1/2» или «3/4» — как часто пишут в кулинарных рецептах
-  const fraction = normalized.match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/)
+  // «1/2», «1\2» или «3⁄4» — как часто пишут в кулинарных рецептах
+  const fraction = normalized.match(FRACTION_PATTERN)
 
   if (fraction) {
     const denominator = Number(fraction[2])
