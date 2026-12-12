@@ -81,6 +81,8 @@ public class SecurityConfig {
 				  "/api/users",
 				  "/api/auth/login",
 				  "/api/auth/google",
+				  "/api/auth/verify-email",
+				  "/api/auth/resend-verification",
 				  "/api/auth/refresh",
 				  "/api/auth/logout"
 		  )

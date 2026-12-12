@@ -18,6 +18,8 @@ import org.springframework.stereotype.Repository;
 public interface RecipeRepository extends JpaRepository<Recipe, Long>, JpaSpecificationExecutor<Recipe> {
 	long countByBookId(Long bookId);
 
+	boolean existsByCategoryId(Long categoryId);
+
 	@Query(
 			"SELECT r.book.id AS bookId, COUNT(r) AS recipeCount"
 			+ " FROM Recipe r WHERE r.book.id IN :bookIds GROUP BY r.book.id"

@@ -1,7 +1,9 @@
 package hexletstd.mypet.receiptbook.security;
 
+import hexletstd.mypet.receiptbook.exceptions.ForbiddenException;
 import hexletstd.mypet.receiptbook.exceptions.UnauthorizedException;
 import hexletstd.mypet.receiptbook.model.User;
+import hexletstd.mypet.receiptbook.model.enums.Role;
 import hexletstd.mypet.receiptbook.repository.UserRepository;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -26,7 +28,10 @@ public class CurrentUser {
 
 		try {
 			Long userId = Long.valueOf(authentication.getName());
-			return userRepository.findById(userId).orElse(null);
+			return userRepository
+				.findById(userId)
+			 .filter(user -> !user.isBlocked())
+			 .orElse(null);
 		} catch (NumberFormatException e) {
 			return null;
 		}
@@ -36,6 +41,20 @@ public class CurrentUser {
 		User user = getOrNull();
 		if (user == null) {
 			throw new UnauthorizedException("Authentication required");
+		}
+		return user;
+	}
+
+	/**
+	 * Возвращает текущего администратора.
+	 *
+	 * @return текущий пользователь с ролью {@code ADMIN}
+	 * @throws ForbiddenException если роль не администратор
+	 */
+	public User requireAdmin() {
+		User user = require();
+		if (user.getRole() != Role.ADMIN) {
+			throw new ForbiddenException("Administrator access required");
 		}
 		return user;
 	}

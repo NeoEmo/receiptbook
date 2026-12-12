@@ -77,6 +77,7 @@ public class GoogleAuthService {
 		User user = userRepository
 			.findByEmailIgnoreCase(normalizedEmail)
 		 .orElseGet(() -> createPasswordlessUser(normalizedEmail, name));
+		user.setEmailVerified(true);
 
 		UserIdentity identity = new UserIdentity();
 		identity.setUser(user);

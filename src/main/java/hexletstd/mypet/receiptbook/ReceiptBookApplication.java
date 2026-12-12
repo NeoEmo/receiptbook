@@ -14,7 +14,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * переопределён через {@code --spring.profiles.active} или переменную окружения.
  */
 @SpringBootApplication
-@EnableJpaAuditing
+@EnableJpaAuditing(auditorAwareRef = "auditorAware")
 @EnableScheduling
 @EnableConfigurationProperties(AuthProperties.class)
 public class ReceiptBookApplication {

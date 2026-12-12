@@ -2,6 +2,7 @@ package hexletstd.mypet.receiptbook.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import hexletstd.mypet.receiptbook.model.enums.Role;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
@@ -9,6 +10,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.Email;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -60,6 +62,27 @@ public class User extends SuperObject implements UserDetails {
 	@Enumerated(EnumType.STRING)
 	private Role role = Role.USER;
 	/**
+	 * Признак подтверждения email.
+	 */
+	private boolean emailVerified;
+	/**
+	 * Момент блокировки; {@code null}, если пользователь не заблокирован.
+	 */
+	private Instant blockedAt;
+	/**
+	 * Момент автоматической разблокировки; {@code null} — бессрочно.
+	 */
+	private Instant blockedUntil;
+	/**
+	 * Причина блокировки.
+	 */
+	@Column(name = "block_reason", length = 500)
+	private String blockReason;
+	/**
+	 * Идентификатор администратора, заблокировавшего пользователя.
+	 */
+	private Long blockedById;
+	/**
 	 * Дата и время создания пользователя.
 	 */
 	@CreatedDate
@@ -103,6 +126,18 @@ public class User extends SuperObject implements UserDetails {
 
 	@Override
 	public boolean isEnabled() {
-		return true;
+		return !isBlocked();
+	}
+
+	/**
+	 * Проверяет, активна ли блокировка с учётом срока.
+	 *
+	 * @return {@code true}, если пользователь заблокирован
+	 */
+	public boolean isBlocked() {
+		if (blockedAt == null) {
+			return false;
+		}
+		return blockedUntil == null || blockedUntil.isAfter(Instant.now());
 	}
 }

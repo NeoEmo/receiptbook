@@ -48,6 +48,7 @@ public class AdminBootstrapService {
 			 admin.setEmail(normalizedEmail);
 			 admin.setPasswordDigest(passwordEncoder.encode(password));
 			 admin.setRole(Role.ADMIN);
+			 admin.setEmailVerified(true);
 			 userRepository.save(admin);
 			 log.info("Admin user {} created", normalizedEmail);
 		 });

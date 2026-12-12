@@ -3,14 +3,19 @@ package hexletstd.mypet.receiptbook.api.controller;
 import hexletstd.mypet.receiptbook.config.AuthProperties;
 import hexletstd.mypet.receiptbook.config.RefreshCookie;
 import hexletstd.mypet.receiptbook.dto.auth.AuthProvidersDTO;
+import hexletstd.mypet.receiptbook.dto.auth.EmailVerificationDTO;
 import hexletstd.mypet.receiptbook.dto.auth.GoogleAuthDTO;
+import hexletstd.mypet.receiptbook.dto.auth.ResendVerificationDTO;
 import hexletstd.mypet.receiptbook.dto.auth.TokenDTO;
 import hexletstd.mypet.receiptbook.dto.user.UserAuthDTO;
+import hexletstd.mypet.receiptbook.exceptions.ForbiddenException;
 import hexletstd.mypet.receiptbook.exceptions.ResourceNotFoundException;
 import hexletstd.mypet.receiptbook.exceptions.UnauthorizedException;
 import hexletstd.mypet.receiptbook.model.User;
 import hexletstd.mypet.receiptbook.repository.UserRepository;
+import hexletstd.mypet.receiptbook.security.CurrentUser;
 import hexletstd.mypet.receiptbook.security.JWTUtils;
+import hexletstd.mypet.receiptbook.service.EmailVerificationService;
 import hexletstd.mypet.receiptbook.service.GoogleAuthService;
 import hexletstd.mypet.receiptbook.service.RefreshTokenService;
 import jakarta.validation.Valid;
@@ -35,6 +40,8 @@ public class AuthController {
 	private final RefreshCookie refreshCookie;
 	private final GoogleAuthService googleAuthService;
 	private final AuthProperties authProperties;
+	private final CurrentUser currentUser;
+	private final EmailVerificationService emailVerificationService;
 
 	public AuthController(
 			AuthenticationManager authenticationManager,
@@ -43,7 +50,9 @@ public class AuthController {
 			RefreshTokenService refreshTokenService,
 			RefreshCookie refreshCookie,
 			GoogleAuthService googleAuthService,
-			AuthProperties authProperties
+			AuthProperties authProperties,
+			CurrentUser currentUser,
+			EmailVerificationService emailVerificationService
 	) {
 		this.authenticationManager = authenticationManager;
 		this.userRepository = userRepository;
@@ -52,6 +61,8 @@ public class AuthController {
 		this.refreshCookie = refreshCookie;
 		this.googleAuthService = googleAuthService;
 		this.authProperties = authProperties;
+		this.currentUser = currentUser;
+		this.emailVerificationService = emailVerificationService;
 	}
 
 	@GetMapping("/providers")
@@ -82,7 +93,22 @@ public class AuthController {
 		 .orElseThrow(() -> new ResourceNotFoundException(
 				 "User with email \"" + dto.getEmail() + "\" not found"
 		 ));
+		if (authProperties.isEmailVerificationEnabled() && !user.isEmailVerified()) {
+			throw new ForbiddenException("Email is not verified");
+		}
 		return sessionResponse(user);
+	}
+
+	@PostMapping("/verify-email")
+	public ResponseEntity<Void> verifyEmail(@Valid @RequestBody EmailVerificationDTO dto) {
+		emailVerificationService.verify(dto.getToken());
+		return ResponseEntity.ok().build();
+	}
+
+	@PostMapping("/resend-verification")
+	public ResponseEntity<Void> resendVerification(@Valid @RequestBody ResendVerificationDTO dto) {
+		emailVerificationService.resend(dto.getEmail());
+		return ResponseEntity.accepted().build();
 	}
 
 	@PostMapping("/refresh")
@@ -104,6 +130,15 @@ public class AuthController {
 			@CookieValue(name = RefreshCookie.NAME, required = false) String refreshToken
 	) {
 		refreshTokenService.revoke(refreshToken);
+		return ResponseEntity
+			.noContent()
+		 .header(HttpHeaders.SET_COOKIE, refreshCookie.clear().toString())
+		 .build();
+	}
+
+	@PostMapping("/logout-all")
+	public ResponseEntity<Void> logoutAll() {
+		refreshTokenService.revokeAllForUser(currentUser.require());
 		return ResponseEntity
 			.noContent()
 		 .header(HttpHeaders.SET_COOKIE, refreshCookie.clear().toString())

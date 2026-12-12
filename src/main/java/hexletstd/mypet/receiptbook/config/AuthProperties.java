@@ -25,6 +25,26 @@ public class AuthProperties {
 	 */
 	private boolean refreshCookieSecure;
 	/**
+	 * Назначать первого зарегистрированного пользователя администратором (local).
+	 */
+	private boolean firstUserAdmin;
+	/**
+	 * Требовать подтверждение email.
+	 */
+	private boolean emailVerificationEnabled = true;
+	/**
+	 * Время жизни токена подтверждения email.
+	 */
+	private Duration emailVerificationTtl = Duration.ofHours(24);
+	/**
+	 * Базовый URL приложения для ссылок в письмах.
+	 */
+	private String appBaseUrl = "http://localhost:8080";
+	/**
+	 * Отправитель писем.
+	 */
+	private String mailFrom = "noreply@receiptbook.local";
+	/**
 	 * Настройки Google-входа.
 	 */
 	private Google google = new Google();

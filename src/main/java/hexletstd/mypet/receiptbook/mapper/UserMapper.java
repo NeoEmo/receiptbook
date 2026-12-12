@@ -19,6 +19,7 @@ import org.mapstruct.ReportingPolicy;
 )
 public interface UserMapper {
 	@Mapping(target = "hasPassword", expression = "java(user.getPasswordDigest() != null)")
+	@Mapping(target = "enabled", expression = "java(!user.isBlocked())")
 	UserDTO toDTO(User user);
 
 	@Mapping(target = "id", ignore = true)

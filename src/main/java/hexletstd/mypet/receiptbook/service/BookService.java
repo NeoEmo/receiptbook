@@ -19,12 +19,14 @@ import hexletstd.mypet.receiptbook.model.enums.BookVisibility;
 import hexletstd.mypet.receiptbook.repository.BookCollaboratorRepository;
 import hexletstd.mypet.receiptbook.repository.BookRepository;
 import hexletstd.mypet.receiptbook.repository.RecipeRepository;
+import hexletstd.mypet.receiptbook.repository.UserRepository;
 import hexletstd.mypet.receiptbook.security.BookAccess;
 import hexletstd.mypet.receiptbook.specification.BookSpecification;
 import hexletstd.mypet.receiptbook.util.PageableUtils;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,6 +44,7 @@ public class BookService {
 	private final BookRepository bookRepository;
 	private final RecipeRepository recipeRepository;
 	private final BookCollaboratorRepository collaboratorRepository;
+	private final UserRepository userRepository;
 	private final BookMapper bookMapper;
 	private final BookSpecification bookSpecification;
 	private final BookAccess bookAccess;
@@ -50,6 +53,7 @@ public class BookService {
 			BookRepository bookRepository,
 			RecipeRepository recipeRepository,
 			BookCollaboratorRepository collaboratorRepository,
+			UserRepository userRepository,
 			BookMapper bookMapper,
 			BookSpecification bookSpecification,
 			BookAccess bookAccess
@@ -57,6 +61,7 @@ public class BookService {
 		this.bookRepository = bookRepository;
 		this.recipeRepository = recipeRepository;
 		this.collaboratorRepository = collaboratorRepository;
+		this.userRepository = userRepository;
 		this.bookMapper = bookMapper;
 		this.bookSpecification = bookSpecification;
 		this.bookAccess = bookAccess;
@@ -89,6 +94,7 @@ public class BookService {
 			applyPermissions(dto, book, currentUser, permissions.getOrDefault(book.getId(), Set.of()));
 			return dto;
 		}).toList();
+		applyAuditNames(items);
 
 		return PageDTO.of(items, pageable.getPageNumber() + 1, pageable.getPageSize(), page.getTotalElements());
 	}
@@ -98,6 +104,7 @@ public class BookService {
 		bookAccess.checkRead(book, currentUser);
 		BookDTO dto = toDto(book);
 		applyPermissions(dto, book, currentUser, bookAccess.permissions(book, currentUser));
+		applyAuditNames(List.of(dto));
 		return dto;
 	}
 
@@ -108,11 +115,14 @@ public class BookService {
 
 		Book book = bookMapper.toEntity(dto);
 		book.setAuthor(author);
+		book.setCreatedById(author.getId());
+		book.setUpdatedById(author.getId());
 		validateTags(book, dto.getTagIds());
 
 		Book saved = bookRepository.save(book);
 		BookDTO result = bookMapper.toDTO(saved, 0);
 		applyPermissions(result, saved, currentUser, bookAccess.permissions(saved, currentUser));
+		applyAuditNames(List.of(result));
 		return result;
 	}
 
@@ -123,11 +133,13 @@ public class BookService {
 		validatePatch(dto);
 
 		bookMapper.update(dto, book);
+		book.setUpdatedById(currentUser.getId());
 		if (dto.getTagIds() != null && dto.getTagIds().isPresent()) {
 			validateTags(book, dto.getTagIds().get());
 		}
 		BookDTO result = toDto(book);
 		applyPermissions(result, book, currentUser, bookAccess.permissions(book, currentUser));
+		applyAuditNames(List.of(result));
 		return result;
 	}
 
@@ -162,6 +174,8 @@ public class BookService {
 		fork.setForkedFrom(source);
 		fork.setForkedFromTitle(source.getTitle());
 		fork.setForkedAt(Instant.now());
+		fork.setCreatedById(author.getId());
+		fork.setUpdatedById(author.getId());
 		Book saved = bookRepository.save(fork);
 
 		List<Recipe> recipes =
@@ -174,6 +188,7 @@ public class BookService {
 
 		BookDTO result = bookMapper.toDTO(saved, recipes.size());
 		applyPermissions(result, saved, author, bookAccess.permissions(saved, author));
+		applyAuditNames(List.of(result));
 		return result;
 	}
 
@@ -243,6 +258,29 @@ public class BookService {
 		dto.setCanEdit(owner || admin || permissions.contains(BookPermission.WRITE));
 		dto.setCanDelete(owner || admin || permissions.contains(BookPermission.DELETE));
 		dto.setCanManageCollaborators(owner || admin);
+	}
+
+	private void applyAuditNames(List<BookDTO> items) {
+		Set<Long> ids = new HashSet<>();
+		for (BookDTO dto : items) {
+			if (dto.getCreatedById() != null) {
+				ids.add(dto.getCreatedById());
+			}
+			if (dto.getUpdatedById() != null) {
+				ids.add(dto.getUpdatedById());
+			}
+		}
+		if (ids.isEmpty()) {
+			return;
+		}
+		Map<Long, String> names = new HashMap<>();
+		for (User user : userRepository.findAllById(ids)) {
+			names.put(user.getId(), user.getFullName());
+		}
+		for (BookDTO dto : items) {
+			dto.setCreatedByName(names.get(dto.getCreatedById()));
+			dto.setUpdatedByName(names.get(dto.getUpdatedById()));
+		}
 	}
 
 	private BookDTO toDto(Book book) {

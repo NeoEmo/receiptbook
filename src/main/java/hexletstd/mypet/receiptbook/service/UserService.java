@@ -1,5 +1,6 @@
 package hexletstd.mypet.receiptbook.service;
 
+import hexletstd.mypet.receiptbook.config.AuthProperties;
 import hexletstd.mypet.receiptbook.dto.user.UserCreateDTO;
 import hexletstd.mypet.receiptbook.dto.user.UserDTO;
 import hexletstd.mypet.receiptbook.dto.user.UserPatchDTO;
@@ -26,17 +27,23 @@ public class UserService {
 	private final UserMapper userMapper;
 	private final PasswordEncoder passwordEncoder;
 	private final RefreshTokenService refreshTokenService;
+	private final AuthProperties authProperties;
+	private final EmailVerificationService emailVerificationService;
 
 	public UserService(
 			UserRepository userRepository,
 			UserMapper userMapper,
 			PasswordEncoder passwordEncoder,
-			RefreshTokenService refreshTokenService
+			RefreshTokenService refreshTokenService,
+			AuthProperties authProperties,
+			EmailVerificationService emailVerificationService
 	) {
 		this.userRepository = userRepository;
 		this.userMapper = userMapper;
 		this.passwordEncoder = passwordEncoder;
 		this.refreshTokenService = refreshTokenService;
+		this.authProperties = authProperties;
+		this.emailVerificationService = emailVerificationService;
 	}
 
 	@Transactional
@@ -57,9 +64,12 @@ public class UserService {
 		User user = userMapper.toEntity(dto);
 		user.setEmail(email);
 		user.setPasswordDigest(passwordEncoder.encode(dto.getPassword()));
-		user.setRole(Role.USER);
+		user.setRole(resolveRegistrationRole());
+		user.setEmailVerified(!authProperties.isEmailVerificationEnabled());
 
-		return userMapper.toDTO(userRepository.save(user));
+		User saved = userRepository.save(user);
+		emailVerificationService.sendVerification(saved);
+		return userMapper.toDTO(saved);
 	}
 
 	public UserDTO getProfile(User currentUser) {
@@ -82,9 +92,12 @@ public class UserService {
 		userMapper.update(dto, user);
 
 		boolean credentialsChanged = false;
+		boolean emailChanged = false;
 		if (dto.getEmail() != null && dto.getEmail().isPresent() && dto.getEmail().get() != null) {
 			user.setEmail(normalizeEmail(dto.getEmail().get()));
+			user.setEmailVerified(!authProperties.isEmailVerificationEnabled());
 			credentialsChanged = true;
+			emailChanged = true;
 		}
 		if (dto.getPassword() != null && dto.getPassword().isPresent() && dto.getPassword().get() != null) {
 			user.setPasswordDigest(passwordEncoder.encode(dto.getPassword().get()));
@@ -92,6 +105,9 @@ public class UserService {
 		}
 		if (credentialsChanged) {
 			refreshTokenService.revokeAllForUser(user);
+		}
+		if (emailChanged && authProperties.isEmailVerificationEnabled()) {
+			emailVerificationService.sendVerification(user);
 		}
 
 		return userMapper.toDTO(user);
@@ -162,6 +178,13 @@ public class UserService {
 		if (!user.getId().equals(target.getId()) && user.getRole() != Role.ADMIN) {
 			throw new ForbiddenException("You don't have permission to access this user");
 		}
+	}
+
+	private Role resolveRegistrationRole() {
+		if (authProperties.isFirstUserAdmin() && userRepository.count() <= 1) {
+			return Role.ADMIN;
+		}
+		return Role.USER;
 	}
 
 	private String normalizeEmail(String email) {

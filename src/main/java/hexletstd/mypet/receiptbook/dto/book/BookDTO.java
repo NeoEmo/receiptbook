@@ -26,6 +26,10 @@ public class BookDTO {
 	private boolean canManageCollaborators;
 	private Long forkedFromId;
 	private String forkedFromTitle;
+	private Long createdById;
+	private String createdByName;
+	private Long updatedById;
+	private String updatedByName;
 	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
 	private LocalDateTime createdAt;
 	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

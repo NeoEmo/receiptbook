@@ -19,6 +19,7 @@ import hexletstd.mypet.receiptbook.model.enums.BookPermission;
 import hexletstd.mypet.receiptbook.repository.BookCollaboratorRepository;
 import hexletstd.mypet.receiptbook.repository.BookRepository;
 import hexletstd.mypet.receiptbook.repository.RecipeRepository;
+import hexletstd.mypet.receiptbook.repository.UserRepository;
 import hexletstd.mypet.receiptbook.security.BookAccess;
 import hexletstd.mypet.receiptbook.specification.RecipeSpecification;
 import hexletstd.mypet.receiptbook.util.PageableUtils;
@@ -42,6 +43,7 @@ public class RecipeService {
 	private final RecipeRepository recipeRepository;
 	private final BookRepository bookRepository;
 	private final BookCollaboratorRepository collaboratorRepository;
+	private final UserRepository userRepository;
 	private final RecipeMapper recipeMapper;
 	private final RecipeSpecification recipeSpecification;
 	private final BookAccess bookAccess;
@@ -50,6 +52,7 @@ public class RecipeService {
 			RecipeRepository recipeRepository,
 			BookRepository bookRepository,
 			BookCollaboratorRepository collaboratorRepository,
+			UserRepository userRepository,
 			RecipeMapper recipeMapper,
 			RecipeSpecification recipeSpecification,
 			BookAccess bookAccess
@@ -57,6 +60,7 @@ public class RecipeService {
 		this.recipeRepository = recipeRepository;
 		this.bookRepository = bookRepository;
 		this.collaboratorRepository = collaboratorRepository;
+		this.userRepository = userRepository;
 		this.recipeMapper = recipeMapper;
 		this.recipeSpecification = recipeSpecification;
 		this.bookAccess = bookAccess;
@@ -85,6 +89,7 @@ public class RecipeService {
 			);
 			return dto;
 		}).toList();
+		applyAuditNames(items);
 
 		return PageDTO.of(items, pageable.getPageNumber() + 1, pageable.getPageSize(), page.getTotalElements());
 	}
@@ -94,6 +99,7 @@ public class RecipeService {
 		bookAccess.checkRead(recipe.getBook(), currentUser);
 		RecipeDTO dto = recipeMapper.toDTO(recipe);
 		applyPermissions(dto, recipe, currentUser, bookAccess.permissions(recipe.getBook(), currentUser));
+		applyAuditNames(List.of(dto));
 		return dto;
 	}
 
@@ -107,6 +113,8 @@ public class RecipeService {
 		Recipe recipe = recipeMapper.toEntity(dto);
 		recipe.setBook(book);
 		recipe.setAuthor(author);
+		recipe.setCreatedById(author.getId());
+		recipe.setUpdatedById(author.getId());
 
 		validateCategory(recipe, dto.getCategoryId());
 		validateTags(recipe, dto.getTagIds());
@@ -115,6 +123,7 @@ public class RecipeService {
 		Recipe saved = recipeRepository.save(recipe);
 		RecipeDTO result = recipeMapper.toDTO(saved);
 		applyPermissions(result, saved, currentUser, bookAccess.permissions(book, currentUser));
+		applyAuditNames(List.of(result));
 		return result;
 	}
 
@@ -125,6 +134,7 @@ public class RecipeService {
 
 		validatePatch(dto);
 		recipeMapper.update(dto, recipe);
+		recipe.setUpdatedById(currentUser.getId());
 
 		if (dto.getCategoryId() != null && dto.getCategoryId().isPresent()) {
 			validateCategory(recipe, dto.getCategoryId().get());
@@ -138,6 +148,7 @@ public class RecipeService {
 
 		RecipeDTO result = recipeMapper.toDTO(recipe);
 		applyPermissions(result, recipe, currentUser, bookAccess.permissions(recipe.getBook(), currentUser));
+		applyAuditNames(List.of(result));
 		return result;
 	}
 
@@ -306,6 +317,29 @@ public class RecipeService {
 		boolean admin = bookAccess.isAdmin(currentUser);
 		dto.setCanEdit(owner || admin || permissions.contains(BookPermission.WRITE));
 		dto.setCanDelete(owner || admin || permissions.contains(BookPermission.DELETE));
+	}
+
+	private void applyAuditNames(List<RecipeDTO> items) {
+		Set<Long> ids = new HashSet<>();
+		for (RecipeDTO dto : items) {
+			if (dto.getCreatedById() != null) {
+				ids.add(dto.getCreatedById());
+			}
+			if (dto.getUpdatedById() != null) {
+				ids.add(dto.getUpdatedById());
+			}
+		}
+		if (ids.isEmpty()) {
+			return;
+		}
+		Map<Long, String> names = new HashMap<>();
+		for (User user : userRepository.findAllById(ids)) {
+			names.put(user.getId(), user.getFullName());
+		}
+		for (RecipeDTO dto : items) {
+			dto.setCreatedByName(names.get(dto.getCreatedById()));
+			dto.setUpdatedByName(names.get(dto.getUpdatedById()));
+		}
 	}
 
 	private Book findBook(Long id) {

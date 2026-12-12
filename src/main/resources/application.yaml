@@ -5,6 +5,14 @@ spring:
     active: local
   jpa:
     open-in-view: false
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:1025}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SPRING_MAIL_AUTH:false}
+      mail.smtp.starttls.enable: ${SPRING_MAIL_STARTTLS:false}
 
 rsa:
   private-key: file:${JWT_PRIVATE_KEY_PATH:.secrets/jwt_private_key}
@@ -16,5 +24,9 @@ app:
     refresh-token-ttl: 30d
     refresh-cookie-secure: false
     refresh-cleanup-cron: "0 0 3 * * *"
+    email-verification-enabled: true
+    email-verification-ttl: 24h
+    app-base-url: ${APP_BASE_URL:http://localhost:8080}
+    mail-from: ${APP_MAIL_FROM:noreply@receiptbook.local}
     google:
       client-id: ${GOOGLE_CLIENT_ID:}

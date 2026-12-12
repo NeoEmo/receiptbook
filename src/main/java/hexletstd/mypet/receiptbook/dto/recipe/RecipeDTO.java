@@ -34,6 +34,10 @@ public class RecipeDTO {
 	private List<RecipeIngredientDTO> ingredients;
 	private boolean canEdit;
 	private boolean canDelete;
+	private Long createdById;
+	private String createdByName;
+	private Long updatedById;
+	private String updatedByName;
 	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
 	private LocalDateTime createdAt;
 	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

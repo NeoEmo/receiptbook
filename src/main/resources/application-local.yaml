@@ -18,3 +18,5 @@ app:
   admin:
     email: ${APP_ADMIN_EMAIL:admin@admin.com}
     password: ${APP_ADMIN_PASSWORD:admin}
+  auth:
+    first-user-admin: true
