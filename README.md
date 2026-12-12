@@ -52,6 +52,11 @@ Backend при этом должен быть запущен отдельно (`
 Сессия: access-токен живёт в памяти вкладки, refresh-cookie ставит backend, поэтому F5
 не разлогинивает — при старте фронт обновляет сессию через `POST /api/auth/refresh`.
 
+Регистрация не входит автоматически: бэкенд требует подтверждения email. Фронт показывает
+экран «Проверьте почту», а ссылка из письма открывает `/verify-email?token=...`. Локально
+письма ловит Mailpit (`http://localhost:8025`). Для Vite dev задайте
+`APP_BASE_URL=http://localhost:5173`, иначе ссылка из письма будет вести на `:8080`.
+
 ### Поддерживаемые браузеры
 
 Ориентируемся на baseline Tailwind CSS v4 (см. [compatibility](https://tailwindcss.com/docs/compatibility)):
