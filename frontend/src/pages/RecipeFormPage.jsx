@@ -11,6 +11,7 @@ import { useGetCategoriesQuery } from '../api/dictionariesApi'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
 import FormField from '../components/FormField'
+import IconUploader from '../components/IconUploader'
 import IngredientPicker from '../components/IngredientPicker'
 import SelectInput from '../components/SelectInput'
 import Spinner from '../components/Spinner'
@@ -342,6 +343,12 @@ export default function RecipeFormPage() {
                 onChange={change('description')}
               />
             </FormField>
+
+            {isEdit ? (
+              <FormField label="Иконка" htmlFor="recipe-icon">
+                <IconUploader kind="recipe" id={id} iconUrl={recipe?.iconUrl} />
+              </FormField>
+            ) : null}
 
             {isEdit ? (
               <p className="text-sm text-slate-500 dark:text-slate-400">

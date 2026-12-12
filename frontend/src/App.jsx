@@ -13,6 +13,7 @@ const BookPage = lazy(() => import('./pages/BookPage'))
 const FavoritesPage = lazy(() => import('./pages/FavoritesPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const RecipeFormPage = lazy(() => import('./pages/RecipeFormPage'))
 const RecipePage = lazy(() => import('./pages/RecipePage'))
@@ -47,6 +48,7 @@ export default function App() {
           <Route path="recipes/new" element={<RecipeFormPage />} />
           <Route path="recipes/:id/edit" element={<RecipeFormPage />} />
           <Route path="favorites" element={<FavoritesPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />

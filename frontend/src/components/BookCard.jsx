@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { formatDateTime, plural } from '../utils/format'
 import { labelOf, visibilityLabels } from '../utils/labels'
 import FavoriteButton, { HeartIcon } from './FavoriteButton'
+import IconImage from './IconImage'
 import TagList from './TagList'
 
 /**
@@ -13,17 +14,20 @@ export default function BookCard({ book, favoriteActions = false }) {
     <article className="card card-hover">
       <div className="card-body space-y-2">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Link to={`/books/${book.id}`} className="font-semibold">
-              {book.title}
-            </Link>
-            {favoriteActions ? (
-              <FavoriteButton compact kind="book" id={book.id} favorite={Boolean(book.favorite)} />
-            ) : book.favorite ? (
-              <span className="text-rose-500" title="В избранном" aria-label="В избранном">
-                <HeartIcon filled />
-              </span>
-            ) : null}
+          <div className="flex min-w-0 items-start gap-2">
+            <IconImage kind="book" id={book.id} hasIcon={Boolean(book.iconUrl)} className="h-12 w-12" />
+            <div className="flex min-w-0 items-center gap-2">
+              <Link to={`/books/${book.id}`} className="font-semibold">
+                {book.title}
+              </Link>
+              {favoriteActions ? (
+                <FavoriteButton compact kind="book" id={book.id} favorite={Boolean(book.favorite)} />
+              ) : book.favorite ? (
+                <span className="text-rose-500" title="В избранном" aria-label="В избранном">
+                  <HeartIcon filled />
+                </span>
+              ) : null}
+            </div>
           </div>
           <span className="badge shrink-0">{labelOf(visibilityLabels, book.visibility)}</span>
         </div>

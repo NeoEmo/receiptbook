@@ -6,6 +6,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
 import FavoriteButton from '../components/FavoriteButton'
+import IconImage from '../components/IconImage'
 import ReviewsSection from '../components/ReviewsSection'
 import Spinner from '../components/Spinner'
 import StarRating from '../components/StarRating'
@@ -101,14 +102,17 @@ export default function RecipePage() {
       </nav>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{recipe.title}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
-            <StarRating value={recipe.rating} count={recipe.reviewCount} />
-            <span className="flex flex-wrap items-center gap-2">
-              <span>Теги:</span>
-              <TagList tags={recipe.tags} tab="recipes" />
-            </span>
+        <div className="flex items-start gap-3">
+          <IconImage kind="recipe" id={recipe.id} hasIcon={Boolean(recipe.iconUrl)} className="h-16 w-16" />
+          <div>
+            <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{recipe.title}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+              <StarRating value={recipe.rating} count={recipe.reviewCount} />
+              <span className="flex flex-wrap items-center gap-2">
+                <span>Теги:</span>
+                <TagList tags={recipe.tags} tab="recipes" />
+              </span>
+            </div>
           </div>
         </div>
         <div className="flex flex-wrap gap-2 self-start">
@@ -148,6 +152,12 @@ export default function RecipePage() {
             <MetaItem label="Калории" value={recipe.calories ?? '—'} />
             <MetaItem label="Автор" value={recipe.authorName || '—'} />
             <MetaItem label="Создан" value={formatDateTime(recipe.createdAt)} />
+            {recipe.createdByName ? (
+              <MetaItem label="Создал(а)" value={recipe.createdByName} />
+            ) : null}
+            {recipe.updatedByName ? (
+              <MetaItem label="Изменил(а)" value={recipe.updatedByName} />
+            ) : null}
           </dl>
         </div>
       </div>

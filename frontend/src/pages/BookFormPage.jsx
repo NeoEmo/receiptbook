@@ -5,6 +5,7 @@ import { useCreateBookMutation, useGetBookQuery, useUpdateBookMutation } from '.
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
 import FormField from '../components/FormField'
+import IconUploader from '../components/IconUploader'
 import SelectInput from '../components/SelectInput'
 import Spinner from '../components/Spinner'
 import TagPicker from '../components/TagPicker'
@@ -220,6 +221,12 @@ export default function BookFormPage() {
               onChange={change('description')}
             />
           </FormField>
+
+          {isEdit ? (
+            <FormField label="Иконка" htmlFor="book-icon">
+              <IconUploader kind="book" id={id} iconUrl={book?.iconUrl} />
+            </FormField>
+          ) : null}
 
           <FormField label="Видимость" htmlFor="book-visibility">
             <SelectInput

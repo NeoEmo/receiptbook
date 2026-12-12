@@ -77,8 +77,15 @@ function ReviewItem({ review, user, onDelete }) {
  * @param {number|string} props.targetId
  * @param {number|undefined} props.authorId автор книги/рецепта
  * @param {number} [props.reviewCount] количество отзывов
+ * @param {boolean} [props.isPublic] доступны ли отзывы (бэкенд отдаёт их только для публичных книг)
  */
-export default function ReviewsSection({ kind, targetId, authorId, reviewCount = 0 }) {
+export default function ReviewsSection({
+  kind,
+  targetId,
+  authorId,
+  reviewCount = 0,
+  isPublic = true,
+}) {
   const dispatch = useDispatch()
   const location = useLocation()
   const user = useCurrentUser()
@@ -94,11 +101,11 @@ export default function ReviewsSection({ kind, targetId, authorId, reviewCount =
 
   const bookQuery = useGetBookReviewsQuery(
     { bookId: targetId, page, size: PAGE_SIZE },
-    { skip: !isBook || !targetId },
+    { skip: !isBook || !targetId || !isPublic },
   )
   const recipeQuery = useGetRecipeReviewsQuery(
     { recipeId: targetId, page, size: PAGE_SIZE },
-    { skip: isBook || !targetId },
+    { skip: isBook || !targetId || !isPublic },
   )
   const query = isBook ? bookQuery : recipeQuery
 
@@ -106,6 +113,7 @@ export default function ReviewsSection({ kind, targetId, authorId, reviewCount =
     kind,
     targetId,
     userId: user?.id,
+    enabled: isPublic,
   })
 
   const [createBookReview, createBookState] = useCreateBookReviewMutation()
@@ -148,6 +156,12 @@ export default function ReviewsSection({ kind, targetId, authorId, reviewCount =
 
   const reviews = query.data?.items ?? []
   const total = query.data?.total ?? reviewCount
+
+  // бэкенд отдаёт отзывы только для публичных книг, для приватных — 404:
+  // в этом случае блок просто не показываем, а не пугаем красным баннером
+  if (!isPublic || query.error?.status === 404) {
+    return null
+  }
 
   const handleSubmit = async (event) => {
     event.preventDefault()

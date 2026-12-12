@@ -17,6 +17,29 @@ export function formatDateTime(value) {
   return `${day}.${month}.${year}${shortTime ? ` ${shortTime}` : ''}`
 }
 
+/**
+ * Время из `Instant` (ISO с `Z`) показываем в местном часовом поясе.
+ * @param {string|null|undefined} value ISO-строка
+ * @returns {string}
+ */
+export function formatInstant(value) {
+  if (!value) {
+    return '—'
+  }
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return String(value)
+  }
+
+  const pad = (number) => String(number).padStart(2, '0')
+
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`
+}
+
 export function formatMinutes(value) {
   if (value === null || value === undefined || value === '') {
     return '—'

@@ -33,6 +33,12 @@ const SERVER_MESSAGES = {
   'Rating must be a multiple of 0.5': 'Оценка должна быть кратна 0,5',
   'Book author cannot review own book': 'Автор не может оценивать свою книгу',
   'Recipe author cannot review own recipe': 'Автор не может оценивать свой рецепт',
+  'Image file is required': 'Выберите файл изображения',
+  'Image is too large': 'Файл больше 5 МБ',
+  'Only PNG, JPEG and WebP images are supported': 'Поддерживаются PNG, JPEG и WebP',
+  'Unsupported image format': 'Не удалось прочитать изображение. Используйте PNG, JPEG или WebP',
+  'Image dimensions are too large': 'Слишком большие размеры изображения: максимум 4096 пикселей по стороне',
+  'Failed to read image': 'Не удалось прочитать файл изображения',
 }
 
 // Правила для сообщений, которые сервер собирает динамически («X with id 5 not found»)
@@ -43,6 +49,9 @@ const SERVER_MESSAGE_RULES = [
   [/^Book with id \d+ not found$/i, 'Книга не найдена'],
   [/^Recipe with id \d+ not found$/i, 'Рецепт не найден'],
   [/^Review with id \d+ not found$/i, 'Отзыв не найден'],
+  [/^Notification with id \d+ not found$/i, 'Уведомление не найдено'],
+  [/^Book icon not found$/i, 'У книги нет иконки'],
+  [/^Recipe icon not found$/i, 'У рецепта нет иконки'],
   [/already exists$/i, 'Такая запись уже существует'],
   [/not found$/i, 'Не найдено или нет доступа'],
   [/don't have permission/i, 'Недостаточно прав для этого действия'],

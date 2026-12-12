@@ -14,9 +14,10 @@ const SCAN_SIZE = 50
  * @param {'book'|'recipe'} params.kind
  * @param {number|string|undefined} params.targetId
  * @param {number|undefined} params.userId
+ * @param {boolean} [params.enabled] сканировать ли (для приватных книг отзывы недоступны)
  * @returns {{ownReview: object|null, isScanning: boolean, setOwnReview: Function, reload: Function}}
  */
-export function useOwnReview({ kind, targetId, userId }) {
+export function useOwnReview({ kind, targetId, userId, enabled = true }) {
   const [page, setPage] = useState(1)
   const [ownReview, setOwnReview] = useState(null)
   const [done, setDone] = useState(false)
@@ -27,7 +28,7 @@ export function useOwnReview({ kind, targetId, userId }) {
     setDone(false)
   }, [kind, targetId, userId])
 
-  const baseSkip = !userId || !targetId || done
+  const baseSkip = !enabled || !userId || !targetId || done
 
   const bookQuery = useGetBookReviewsQuery(
     { bookId: targetId, page, size: SCAN_SIZE },
@@ -69,7 +70,7 @@ export function useOwnReview({ kind, targetId, userId }) {
 
   return {
     ownReview,
-    isScanning: Boolean(userId && targetId) && !done,
+    isScanning: Boolean(enabled && userId && targetId) && !done,
     setOwnReview,
     reload,
   }

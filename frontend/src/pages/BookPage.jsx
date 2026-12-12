@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useDeleteBookMutation, useGetBookQuery } from '../api/booksApi'
+import { useDeleteBookMutation, useForkBookMutation, useGetBookQuery } from '../api/booksApi'
 import { useGetRecipesQuery } from '../api/recipesApi'
 import ConfirmDialog from '../components/ConfirmDialog'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
 import FavoriteButton from '../components/FavoriteButton'
+import IconImage from '../components/IconImage'
 import Pagination from '../components/Pagination'
 import RecipeList from '../components/RecipeList'
 import ReviewsSection from '../components/ReviewsSection'
@@ -20,7 +21,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { getApiErrorMessage } from '../utils/errors'
 import { formatDateTime, plural } from '../utils/format'
 import { labelOf, visibilityLabels } from '../utils/labels'
-import { canDelete, canEdit } from '../utils/permissions'
+import { canDelete, canEdit, canFork } from '../utils/permissions'
 
 const PAGE_SIZE = 10
 
@@ -41,7 +42,9 @@ export default function BookPage() {
   const user = useCurrentUser()
   const [isConfirmOpen, setConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [forkError, setForkError] = useState('')
   const [deleteBook, { isLoading: isDeleting }] = useDeleteBookMutation()
+  const [forkBook, { isLoading: isForking }] = useForkBookMutation()
 
   const bookQuery = useGetBookQuery(id)
   const recipesQuery = useGetRecipesQuery(
@@ -65,6 +68,28 @@ export default function BookPage() {
       navigate('/', { replace: true })
     } catch (apiError) {
       setDeleteError(getApiErrorMessage(apiError))
+    }
+  }
+
+  const handleFork = async () => {
+    if (!user) {
+      navigate('/login', {
+        state: {
+          from: `/books/${id}`,
+          message: 'Войдите, чтобы форкнуть книгу',
+        },
+      })
+      return
+    }
+
+    setForkError('')
+
+    try {
+      const created = await forkBook(id).unwrap()
+      dispatch(pushToast('Создана приватная копия книги'))
+      navigate(`/books/${created.id}`)
+    } catch (apiError) {
+      setForkError(getApiErrorMessage(apiError))
     }
   }
 
@@ -118,6 +143,7 @@ export default function BookPage() {
 
       <header className="mb-6 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div className="flex flex-wrap items-center gap-2">
+          <IconImage kind="book" id={book.id} hasIcon={Boolean(book.iconUrl)} className="h-14 w-14" />
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{book.title}</h1>
           <span className="badge">{labelOf(visibilityLabels, book.visibility)}</span>
         </div>
@@ -128,10 +154,29 @@ export default function BookPage() {
               {plural(book.recipeCount, 'рецепт', 'рецепта', 'рецептов')}
             </p>
             <StarRating value={book.rating} count={book.reviewCount} />
+            {book.forkedFromId ? (
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Форк книги{' '}
+                <Link to={`/books/${book.forkedFromId}`}>
+                  «{book.forkedFromTitle || `#${book.forkedFromId}`}»
+                </Link>
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap gap-2">
             <FavoriteButton kind="book" id={book.id} favorite={Boolean(book.favorite)} />
+
+            {canFork(book, user) ? (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={isForking}
+                onClick={handleFork}
+              >
+                {isForking ? 'Форкаем…' : 'Форкнуть'}
+              </button>
+            ) : null}
 
             {canEdit(book, user) ? (
               <Link to={`/books/${book.id}/edit`} className="btn btn-secondary">
@@ -150,6 +195,15 @@ export default function BookPage() {
           </div>
         </div>
       </header>
+
+      {forkError ? (
+        <p
+          role="alert"
+          className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+        >
+          {forkError}
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <section>
@@ -210,6 +264,8 @@ export default function BookPage() {
                 <MetaRow label="Видимость" value={labelOf(visibilityLabels, book.visibility)} />
                 <MetaRow label="Создана" value={formatDateTime(book.createdAt)} />
                 <MetaRow label="Обновлена" value={formatDateTime(book.updatedAt)} />
+                {book.createdByName ? <MetaRow label="Создал(а)" value={book.createdByName} /> : null}
+                {book.updatedByName ? <MetaRow label="Изменил(а)" value={book.updatedByName} /> : null}
               </dl>
             </div>
           </div>
@@ -222,6 +278,7 @@ export default function BookPage() {
         targetId={book.id}
         authorId={book.authorId}
         reviewCount={book.reviewCount}
+        isPublic={book.visibility === 'PUBLIC'}
       />
 
       <ConfirmDialog

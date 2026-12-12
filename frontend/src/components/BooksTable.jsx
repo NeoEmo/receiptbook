@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { formatDateTime } from '../utils/format'
 import { labelOf, visibilityLabels } from '../utils/labels'
 import FavoriteButton, { HeartIcon } from './FavoriteButton'
+import IconImage from './IconImage'
 import TagList from './TagList'
 
 export default function BooksTable({ books = [], favoriteActions = false }) {
@@ -23,6 +24,7 @@ export default function BooksTable({ books = [], favoriteActions = false }) {
           <tr key={book.id}>
             <td className="min-w-48">
               <div className="flex items-center gap-2">
+                <IconImage kind="book" id={book.id} hasIcon={Boolean(book.iconUrl)} className="h-9 w-9" />
                 <Link to={`/books/${book.id}`} className="font-medium">
                   {book.title}
                 </Link>

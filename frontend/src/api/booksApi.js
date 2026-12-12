@@ -31,6 +31,11 @@ export const booksApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/books/${id}`, method: 'DELETE' }),
       invalidatesTags: [...BOOK_TAGS, 'Recipe'],
     }),
+    // форк копирует книгу вместе с рецептами, поэтому обновляем оба списка
+    forkBook: build.mutation({
+      query: (id) => ({ url: `/books/${id}/fork`, method: 'POST' }),
+      invalidatesTags: [...BOOK_TAGS, 'Recipe'],
+    }),
   }),
 })
 
@@ -40,4 +45,5 @@ export const {
   useCreateBookMutation,
   useUpdateBookMutation,
   useDeleteBookMutation,
+  useForkBookMutation,
 } = booksApi

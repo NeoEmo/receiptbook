@@ -32,6 +32,13 @@ export const roleLabels = {
   ADMIN: 'Администратор',
 }
 
+export const notificationTypeLabels = {
+  PROPOSAL_CREATED: 'Новое предложение',
+  PROPOSAL_ACCEPTED: 'Предложение принято',
+  PROPOSAL_REJECTED: 'Предложение отклонено',
+  COLLABORATOR_ADDED: 'Со-авторство',
+}
+
 export function labelOf(labels, value, fallback = 'Не указано') {
   if (!value) {
     return fallback

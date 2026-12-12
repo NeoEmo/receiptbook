@@ -5,6 +5,7 @@ import { selectAuthStatus, selectUser } from '../features/auth/authSlice'
 import { logoutSession } from '../features/auth/thunks'
 import ThemeToggle from '../features/theme/ThemeToggle'
 import { HeartIcon } from './FavoriteButton'
+import NotificationBell from './NotificationBell'
 import Spinner from './Spinner'
 import ToastHost from './ToastHost'
 
@@ -58,6 +59,7 @@ export default function Layout() {
                 >
                   <HeartIcon filled className="h-5 w-5" />
                 </Link>
+                <NotificationBell />
                 <Link
                   to="/profile"
                   className="max-w-[12rem] truncate text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"

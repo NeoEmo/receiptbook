@@ -44,6 +44,21 @@ export function canDelete(entity, user) {
 }
 
 /**
+ * Может ли пользователь форкнуть книгу: только публичную и не свою.
+ * Гость тоже видит кнопку — при клике его отправит на вход.
+ * @param {{visibility?: string, authorId?: number}|null|undefined} book
+ * @param {{id: number}|null|undefined} user
+ * @returns {boolean}
+ */
+export function canFork(book, user) {
+  if (!book || book.visibility !== 'PUBLIC') {
+    return false
+  }
+
+  return !user || book.authorId !== user.id
+}
+
+/**
  * Может ли пользователь управлять со-авторами книги.
  * @param {{canManageCollaborators?: boolean}|null|undefined} book
  * @returns {boolean}

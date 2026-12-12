@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canDelete, canEdit, canManageCollaborators } from './permissions'
+import { canDelete, canEdit, canFork, canManageCollaborators } from './permissions'
 
 const author = { id: 2, role: 'USER' }
 const admin = { id: 1, role: 'ADMIN' }
@@ -41,6 +41,29 @@ describe('canDelete', () => {
   it('без флага повторяет canEdit', () => {
     expect(canDelete({ authorId: 2 }, author)).toBe(true)
     expect(canDelete({ authorId: 2 }, otherUser)).toBe(false)
+  })
+})
+
+describe('canFork', () => {
+  it('разрешает форк чужой публичной книги', () => {
+    expect(canFork({ visibility: 'PUBLIC', authorId: 2 }, otherUser)).toBe(true)
+    expect(canFork({ visibility: 'PUBLIC', authorId: 2 }, admin)).toBe(true)
+  })
+
+  it('запрещает форк своей книги', () => {
+    expect(canFork({ visibility: 'PUBLIC', authorId: 2 }, author)).toBe(false)
+  })
+
+  it('запрещает форк приватной книги', () => {
+    expect(canFork({ visibility: 'PRIVATE', authorId: 2 }, otherUser)).toBe(false)
+  })
+
+  it('показывает кнопку гостю, чтобы отправить его на вход', () => {
+    expect(canFork({ visibility: 'PUBLIC', authorId: 2 }, null)).toBe(true)
+  })
+
+  it('запрещает без книги', () => {
+    expect(canFork(null, otherUser)).toBe(false)
   })
 })
 
