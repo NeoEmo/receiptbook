@@ -181,6 +181,49 @@ API:
 Пользователь без пароля (`hasPassword = false`) может задать пароль через
 `PATCH /api/users/me` без `currentPassword`.
 
+### Подтверждение email и Mailpit
+
+При регистрации пользователь получает письмо со ссылкой `/verify-email?token=...`.
+До подтверждения вход отвечает `403`.
+
+Локально письма ловит Mailpit:
+
+```bash
+docker compose up mailpit
+```
+
+- SMTP: `localhost:1025`
+- UI: `http://localhost:8025`
+
+Для `web` задайте:
+
+```text
+SPRING_MAIL_HOST
+SPRING_MAIL_PORT
+SPRING_MAIL_USERNAME
+SPRING_MAIL_PASSWORD
+SPRING_MAIL_AUTH
+SPRING_MAIL_STARTTLS
+APP_BASE_URL
+APP_MAIL_FROM
+```
+
+В `local` первый зарегистрированный пользователь становится администратором;
+bootstrap-админ `admin@admin.com` остаётся для тестов.
+
+### Админ-панель
+
+Админ управляет пользователями и категориями:
+
+- список и поиск пользователей;
+- смена роли;
+- блокировка с причиной и сроком;
+- разблокировка;
+- сброс пароля с временным паролем;
+- CRUD категорий; используемую категорию удалить нельзя (`409`).
+
+Все маршруты — под `/api/admin/**`.
+
 ## Администратор
 
 - `local` — при первом запуске создаётся `admin@admin.com` / `admin`.
@@ -264,8 +307,19 @@ cd dist
 | POST | `/api/auth/google` | все |
 | POST | `/api/auth/refresh` | все (по refresh-cookie) |
 | POST | `/api/auth/logout` | все (по refresh-cookie) |
+| POST | `/api/auth/logout-all` | авторизованный |
+| POST | `/api/auth/verify-email` | все |
+| POST | `/api/auth/resend-verification` | все |
 | GET | `/api/users/me` | авторизованный |
 | PATCH | `/api/users/me` | авторизованный |
+| GET | `/api/admin/users` | админ |
+| PATCH | `/api/admin/users/{id}/role` | админ |
+| POST | `/api/admin/users/{id}/block` | админ |
+| POST | `/api/admin/users/{id}/unblock` | админ |
+| POST | `/api/admin/users/{id}/reset-password` | админ |
+| POST | `/api/admin/categories` | админ |
+| PATCH | `/api/admin/categories/{id}` | админ |
+| DELETE | `/api/admin/categories/{id}` | админ |
 | GET | `/api/categories` | все |
 | GET | `/api/tags?q=&limit=` | все |
 | GET | `/api/tags/{id}` | все |

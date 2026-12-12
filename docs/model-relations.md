@@ -50,6 +50,8 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 
 - `fullName`, `email` (уникальный), `passwordDigest`, `role`.
 - `passwordDigest` может быть `null` у passwordless-аккаунта Google.
+- `emailVerified` — подтверждён ли email.
+- `blockedAt`, `blockedUntil`, `blockReason`, `blockedById` — модерация; `blockedUntil = null` — бессрочно.
 - `role`: `USER` / `ADMIN`.
 - Реализует `UserDetails`: `getUsername()` = email, `getPassword()` = `passwordDigest`.
 - `createdAt` / `updatedAt` заполняются JPA Auditing.
@@ -74,6 +76,7 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - `@Version` — оптимистичная блокировка.
 - `iconUrl` зарезервирован на будущее и пока не используется в DTO.
 - `forkedFrom`, `forkedFromTitle`, `forkedAt` — атрибуция форка; FK с `ON DELETE SET NULL`.
+- `createdById`, `updatedById` — аудит авторства.
 - Со-авторы — `BookCollaborator` с набором `BookPermission`.
 
 #### `Recipe`
@@ -90,6 +93,7 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - `steps` и `recipeIngredients` — каскадное сохранение и `orphanRemoval`.
 - `@Version` — оптимистичная блокировка.
 - `rating` и `iconUrl` зарезервированы на будущее.
+- `createdById`, `updatedById` — аудит авторства.
 
 #### `Category`
 
@@ -136,6 +140,12 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - При ротации старый токен отзывается и ссылается на новый через `replacedById`.
 - Просроченные и давно отозванные записи удаляются по расписанию.
 
+#### `EmailVerificationToken`
+
+- Одноразовый токен подтверждения email.
+- Хранит SHA-256 хеш, `expiresAt`, `usedAt`, `createdAt`.
+- При повторной отправке старые неиспользованные токены удаляются.
+
 ## DTO
 
 Используется единая схема:
@@ -159,6 +169,8 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - `AdminBootstrapService` — создание администратора, если его ещё нет.
 - `RefreshTokenService` — выдача, ротация, отзыв и очистка refresh-токенов.
 - `GoogleAuthService` — проверка Google ID token, привязка identity и создание passwordless-пользователя.
+- `EmailVerificationService` — токены подтверждения email и отправка писем.
+- `AdminUserService` — админский список, роли, блокировки и сброс пароля.
 - `BookCollaboratorService` — управление со-авторами по email и их правами.
 - `ProposalService` — предложения изменений, принятие/отклонение/отзыв, проверка версии.
 - `BookService` — CRUD, пагинация, фильтры, видимость, пакетный `recipeCount`, форки.
@@ -192,6 +204,10 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
   - управление со-авторами — только владелец/админ.
 - `BookSpecification`/`RecipeSpecification` включают приватные книги, где пользователь со-автор.
 - `BookDTO`/`RecipeDTO` содержат `canEdit`/`canDelete`; `BookDTO` — `canManageCollaborators`.
+- Админ-маршруты `/api/admin/**` проверяют роль по актуальной записи пользователя.
+- Блокировка: `UserDetails.isEnabled()` и `CurrentUser` не пропускают заблокированного.
+- Аудит: `@CreatedBy`/`@LastModifiedBy` + `AuditorAware<Long>`.
+- Email-подтверждение: неподтверждённый пользователь не входит; токены одноразовые.
 
 ## Ошибки
 
@@ -212,6 +228,7 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - JWT-ключи — `.secrets/`, генерируются `generateJwtKeys`.
 - Flyway подключён: отдельные наборы миграций для H2 и PostgreSQL, `ddl-auto: validate`.
 - PostgreSQL-миграции проверяются Testcontainers (`postgres:17-alpine`).
+- Почта: local — Mailpit (`localhost:1025`), web — SMTP из env.
 
 ## Тесты
 
@@ -222,6 +239,8 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - `OptimisticLockingTest` — конфликт `@Version`.
 - `PostgresMigrationTest` — PostgreSQL-миграции и `validate` через Testcontainers.
 - `Stage3IntegrationTest` — со-авторы, права, предложения, конфликты и форки.
+- `AdminIntegrationTest` — админка, роли, блокировки, категории, logout-all, сброс пароля и аудит.
+- `EmailVerificationIntegrationTest` — подтверждение email с мок-отправкой письма.
 - `ReceiptBookApplicationTests` — проверка контекста в профиле `test`.
 - `MigrationParityTest` — одинаковый набор версий миграций для H2 и PostgreSQL.
 

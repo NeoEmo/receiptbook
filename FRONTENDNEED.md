@@ -238,6 +238,54 @@
 - `BookDTO` форка содержит `forkedFromId` и `forkedFromTitle`.
 - Владелец форка сразу может редактировать/удалять его и управлять со-авторами.
 
+### Админ-панель
+
+Все маршруты требуют роль `ADMIN` (проверяется по актуальной роли из БД).
+
+- `GET /api/admin/users?page=&size=&sort=&q=&role=` → `PageDTO<UserDTO>`.
+  - `UserDTO` содержит `emailVerified`, `enabled`, `blockedAt`, `blockedUntil`, `blockReason`.
+- `PATCH /api/admin/users/{id}/role`:
+  ```json
+  { "role": "ADMIN" }
+  ```
+  - нельзя снять роль с себя;
+  - нельзя убрать последнего админа.
+- `POST /api/admin/users/{id}/block`:
+  ```json
+  { "reason": "Спам", "until": "2030-01-01T00:00:00Z" }
+  ```
+  - `until` можно не передавать — бессрочно;
+  - причина обязательна.
+- `POST /api/admin/users/{id}/unblock`.
+- `POST /api/admin/users/{id}/reset-password` → `{ "temporaryPassword": "..." }`;
+  пароль показывается один раз.
+- `POST /api/admin/categories`, `PATCH /api/admin/categories/{id}`,
+  `DELETE /api/admin/categories/{id}`.
+  - удаление используемой категории → `409`.
+
+### Подтверждение email
+
+- `POST /api/auth/verify-email`:
+  ```json
+  { "token": "..." }
+  ```
+- `POST /api/auth/resend-verification`:
+  ```json
+  { "email": "user@example.com" }
+  ```
+  всегда `202`.
+- После регистрации вход запрещён (`403`, `"Email is not verified"`), пока email не подтверждён.
+- `UserDTO.emailVerified` показывает статус.
+- Ссылка в письме ведёт на фронтовый маршрут `/verify-email?token=...`.
+- Локально письма видны в Mailpit: `http://localhost:8025`.
+
+### Аудит
+
+- `BookDTO` и `RecipeDTO` содержат:
+  - `createdById`, `createdByName`;
+  - `updatedById`, `updatedByName`.
+- Для старых записей значения могут быть `null`.
+
 ### CORS
 
 - Для локальной разработки разрешены `http://localhost:*` и `http://127.0.0.1:*`
