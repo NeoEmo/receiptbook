@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
 import { formatDateTime } from '../utils/format'
 import { labelOf, visibilityLabels } from '../utils/labels'
+import FavoriteButton, { HeartIcon } from './FavoriteButton'
 import TagList from './TagList'
 
-export default function BooksTable({ books = [] }) {
+export default function BooksTable({ books = [], favoriteActions = false }) {
   return (
     <table className="table">
       <thead>
@@ -21,9 +22,23 @@ export default function BooksTable({ books = [] }) {
         {books.map((book) => (
           <tr key={book.id}>
             <td className="min-w-48">
-              <Link to={`/books/${book.id}`} className="font-medium">
-                {book.title}
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link to={`/books/${book.id}`} className="font-medium">
+                  {book.title}
+                </Link>
+                {favoriteActions ? (
+                  <FavoriteButton
+                    compact
+                    kind="book"
+                    id={book.id}
+                    favorite={Boolean(book.favorite)}
+                  />
+                ) : book.favorite ? (
+                  <span className="text-rose-500" title="В избранном" aria-label="В избранном">
+                    <HeartIcon filled />
+                  </span>
+                ) : null}
+              </div>
             </td>
             <td className="max-w-xs text-slate-600 dark:text-slate-400">
               <span className="line-clamp-2">{book.description || '—'}</span>

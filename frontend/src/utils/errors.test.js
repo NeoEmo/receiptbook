@@ -75,6 +75,20 @@ describe('getApiErrorMessage', () => {
       getApiErrorMessage({ status: 401, data: { message: 'Invalid Google token' } }),
     ).toContain('Google не подтвердил вход')
   })
+
+  it('переводит ошибки отзывов и оценок', () => {
+    expect(
+      getApiErrorMessage({ status: 409, data: { message: 'Review already exists' } }),
+    ).toContain('Вы уже оставили отзыв')
+
+    expect(
+      getApiErrorMessage({ status: 400, data: { message: 'Rating must be a multiple of 0.5' } }),
+    ).toBe('Оценка должна быть кратна 0,5')
+
+    expect(
+      getApiErrorMessage({ status: 400, data: { message: 'Book author cannot review own book' } }),
+    ).toBe('Автор не может оценивать свою книгу')
+  })
 })
 
 describe('isEmailNotVerified', () => {

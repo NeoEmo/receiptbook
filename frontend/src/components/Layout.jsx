@@ -4,6 +4,7 @@ import { Link, Outlet, useNavigate } from 'react-router-dom'
 import { selectAuthStatus, selectUser } from '../features/auth/authSlice'
 import { logoutSession } from '../features/auth/thunks'
 import ThemeToggle from '../features/theme/ThemeToggle'
+import { HeartIcon } from './FavoriteButton'
 import Spinner from './Spinner'
 import ToastHost from './ToastHost'
 
@@ -46,6 +47,17 @@ export default function Layout() {
 
             {status === 'authenticated' ? (
               <>
+                <Link to="/favorites" className="hidden sm:inline">
+                  Избранное
+                </Link>
+                <Link
+                  to="/favorites"
+                  aria-label="Избранное"
+                  title="Избранное"
+                  className="text-rose-600 dark:text-rose-400 sm:hidden"
+                >
+                  <HeartIcon filled className="h-5 w-5" />
+                </Link>
                 <Link
                   to="/profile"
                   className="max-w-[12rem] truncate text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"

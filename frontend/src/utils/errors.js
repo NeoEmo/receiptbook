@@ -28,6 +28,11 @@ const SERVER_MESSAGES = {
   'Google login is not configured': 'Вход через Google не настроен',
   'Invalid Google token': 'Google не подтвердил вход. Попробуйте ещё раз',
   'Google email is not verified': 'Google не подтвердил email этого аккаунта',
+  'Review already exists': 'Вы уже оставили отзыв. Отредактируйте существующий',
+  'Rating must be between 0 and 5': 'Оценка должна быть от 0 до 5',
+  'Rating must be a multiple of 0.5': 'Оценка должна быть кратна 0,5',
+  'Book author cannot review own book': 'Автор не может оценивать свою книгу',
+  'Recipe author cannot review own recipe': 'Автор не может оценивать свой рецепт',
 }
 
 // Правила для сообщений, которые сервер собирает динамически («X with id 5 not found»)
@@ -37,6 +42,7 @@ const SERVER_MESSAGE_RULES = [
   [/^Tag with id \d+ not found$/i, 'Тег не найден'],
   [/^Book with id \d+ not found$/i, 'Книга не найдена'],
   [/^Recipe with id \d+ not found$/i, 'Рецепт не найден'],
+  [/^Review with id \d+ not found$/i, 'Отзыв не найден'],
   [/already exists$/i, 'Такая запись уже существует'],
   [/not found$/i, 'Не найдено или нет доступа'],
   [/don't have permission/i, 'Недостаточно прав для этого действия'],
@@ -75,6 +81,8 @@ const FIELD_LABELS = {
   cuisine: 'Кухня',
   amount: 'Количество',
   unit: 'Единица измерения',
+  rating: 'Оценка',
+  text: 'Текст отзыва',
 }
 
 const CONSTRAINT_MESSAGES = [

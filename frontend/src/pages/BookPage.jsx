@@ -6,9 +6,12 @@ import { useGetRecipesQuery } from '../api/recipesApi'
 import ConfirmDialog from '../components/ConfirmDialog'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
+import FavoriteButton from '../components/FavoriteButton'
 import Pagination from '../components/Pagination'
 import RecipeList from '../components/RecipeList'
+import ReviewsSection from '../components/ReviewsSection'
 import Spinner from '../components/Spinner'
+import StarRating from '../components/StarRating'
 import TagList from '../components/TagList'
 import { useCurrentUser } from '../features/auth/useCurrentUser'
 import { pushToast } from '../features/toast/toastSlice'
@@ -119,29 +122,32 @@ export default function BookPage() {
           <span className="badge">{labelOf(visibilityLabels, book.visibility)}</span>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Автор: {book.authorName || '—'} · {book.recipeCount}{' '}
-            {plural(book.recipeCount, 'рецепт', 'рецепта', 'рецептов')}
-          </p>
+          <div className="space-y-1">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Автор: {book.authorName || '—'} · {book.recipeCount}{' '}
+              {plural(book.recipeCount, 'рецепт', 'рецепта', 'рецептов')}
+            </p>
+            <StarRating value={book.rating} count={book.reviewCount} />
+          </div>
 
-          {canEdit(book, user) || canDelete(book, user) ? (
-            <div className="flex flex-wrap gap-2">
-              {canEdit(book, user) ? (
-                <Link to={`/books/${book.id}/edit`} className="btn btn-secondary">
-                  Редактировать
-                </Link>
-              ) : null}
-              {canDelete(book, user) ? (
-                <button
-                  type="button"
-                  className="btn bg-red-700 text-white hover:bg-red-800"
-                  onClick={() => setConfirmOpen(true)}
-                >
-                  Удалить
-                </button>
-              ) : null}
-            </div>
-          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <FavoriteButton kind="book" id={book.id} favorite={Boolean(book.favorite)} />
+
+            {canEdit(book, user) ? (
+              <Link to={`/books/${book.id}/edit`} className="btn btn-secondary">
+                Редактировать
+              </Link>
+            ) : null}
+            {canDelete(book, user) ? (
+              <button
+                type="button"
+                className="btn bg-red-700 text-white hover:bg-red-800"
+                onClick={() => setConfirmOpen(true)}
+              >
+                Удалить
+              </button>
+            ) : null}
+          </div>
         </div>
       </header>
 
@@ -209,6 +215,14 @@ export default function BookPage() {
           </div>
         </aside>
       </div>
+
+      <ReviewsSection
+        key={`book-${book.id}`}
+        kind="book"
+        targetId={book.id}
+        authorId={book.authorId}
+        reviewCount={book.reviewCount}
+      />
 
       <ConfirmDialog
         open={isConfirmOpen}

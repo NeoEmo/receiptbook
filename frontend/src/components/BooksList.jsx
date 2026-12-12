@@ -10,8 +10,16 @@ import Pagination from './Pagination'
  * @param {number} props.totalPages всего страниц
  * @param {(page: number) => void} props.onPageChange смена страницы
  * @param {boolean} [props.isFetching] идёт загрузка
+ * @param {boolean} [props.favoriteActions] показывать кнопку избранного у каждой книги
  */
-export default function BooksList({ books, page, totalPages, onPageChange, isFetching = false }) {
+export default function BooksList({
+  books,
+  page,
+  totalPages,
+  onPageChange,
+  isFetching = false,
+  favoriteActions = false,
+}) {
   const pagination = (
     <Pagination
       page={page}
@@ -24,13 +32,13 @@ export default function BooksList({ books, page, totalPages, onPageChange, isFet
   return (
     <div>
       <div className="hidden md:block table-wrap">
-        <BooksTable books={books} />
+        <BooksTable books={books} favoriteActions={favoriteActions} />
         {pagination}
       </div>
 
       <div className="space-y-3 md:hidden">
         {books.map((book) => (
-          <BookCard key={book.id} book={book} />
+          <BookCard key={book.id} book={book} favoriteActions={favoriteActions} />
         ))}
 
         {totalPages > 1 ? <div className="card">{pagination}</div> : null}

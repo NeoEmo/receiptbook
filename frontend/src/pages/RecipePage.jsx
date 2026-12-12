@@ -5,7 +5,10 @@ import { useDeleteRecipeMutation, useGetRecipeQuery } from '../api/recipesApi'
 import ConfirmDialog from '../components/ConfirmDialog'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
+import FavoriteButton from '../components/FavoriteButton'
+import ReviewsSection from '../components/ReviewsSection'
 import Spinner from '../components/Spinner'
+import StarRating from '../components/StarRating'
 import TagList from '../components/TagList'
 import { useCurrentUser } from '../features/auth/useCurrentUser'
 import { pushToast } from '../features/toast/toastSlice'
@@ -100,12 +103,16 @@ export default function RecipePage() {
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{recipe.title}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-            <span>Теги:</span>
-            <TagList tags={recipe.tags} tab="recipes" />
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+            <StarRating value={recipe.rating} count={recipe.reviewCount} />
+            <span className="flex flex-wrap items-center gap-2">
+              <span>Теги:</span>
+              <TagList tags={recipe.tags} tab="recipes" />
+            </span>
           </div>
         </div>
         <div className="flex flex-wrap gap-2 self-start">
+          <FavoriteButton kind="recipe" id={recipe.id} favorite={Boolean(recipe.favorite)} />
           {canEdit(recipe, user) ? (
             <Link to={`/recipes/${recipe.id}/edit`} className="btn btn-secondary">
               Редактировать
@@ -193,6 +200,14 @@ export default function RecipePage() {
           <p className="whitespace-pre-line text-slate-700 dark:text-slate-200">{recipe.sources}</p>
         </section>
       ) : null}
+
+      <ReviewsSection
+        key={`recipe-${recipe.id}`}
+        kind="recipe"
+        targetId={recipe.id}
+        authorId={recipe.authorId}
+        reviewCount={recipe.reviewCount}
+      />
 
       <ConfirmDialog
         open={isConfirmOpen}

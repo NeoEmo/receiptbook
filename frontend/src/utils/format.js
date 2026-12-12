@@ -3,7 +3,9 @@ export function formatDateTime(value) {
     return '—'
   }
 
-  const [date, time = ''] = String(value).split(' ')
+  // LocalDateTime с @JsonFormat приходит как «2026-12-12 23:39:17»,
+  // а без него — ISO «2026-12-12T23:39:17.813994». Понимаем оба варианта.
+  const [date, time = ''] = String(value).trim().split(/[T ]/)
   const [year, month, day] = date.split('-')
 
   if (!year || !month || !day) {
