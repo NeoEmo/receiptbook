@@ -7,10 +7,14 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: local
       SPRING_DATASOURCE_URL: jdbc:h2:file:/app/data/receiptbook;DB_CLOSE_ON_EXIT=FALSE
+      APP_STORAGE_DIR: /app/uploads
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
     volumes:
+      - ./.secrets:/app/.secrets:ro
       - receiptbook-data:/app/data
+      - receiptbook-uploads:/app/uploads
     depends_on:
       - mailpit
     restart: unless-stopped
@@ -24,3 +28,4 @@ services:
 
 volumes:
   receiptbook-data:
+  receiptbook-uploads:

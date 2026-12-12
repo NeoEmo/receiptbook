@@ -25,12 +25,12 @@ RUN ./gradlew bootJar --no-daemon \
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 COPY --from=backend /app/app.jar ./app.jar
-COPY --from=backend /app/.secrets ./.secrets
+# SPRING_DATASOURCE_URL задаётся compose/Makefile: H2 для local, PostgreSQL для web.
 ENV SPRING_PROFILES_ACTIVE=local
-ENV SPRING_DATASOURCE_URL=jdbc:h2:file:/app/data/receiptbook;DB_CLOSE_ON_EXIT=FALSE
-VOLUME ["/app/data"]
+ENV APP_STORAGE_DIR=/app/uploads
+VOLUME ["/app/data", "/app/uploads"]
 EXPOSE 8080
 # В образе нет curl/wget, поэтому проверяем порт и HTTP-статус через bash и /dev/tcp
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/books HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
 ENTRYPOINT ["java", "-jar", "app.jar"]

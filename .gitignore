@@ -35,6 +35,9 @@ dist/
 # Secrets and local data
 .secrets/
 data/
+uploads/
+backups/
+.env
 
 # Generated code dump
 all_code.txt
