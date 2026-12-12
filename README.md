@@ -234,16 +234,139 @@ bootstrap-админ `admin@admin.com` остаётся для тестов.
 
 ## Docker (локальный запуск фронта и бэка)
 
+Перед первым запуском сгенерируйте JWT-ключи:
+
+```bash
+./gradlew generateJwtKeys
+# Windows: .\gradlew.bat generateJwtKeys
+```
+
+Затем:
+
 ```bash
 docker compose up --build
 ```
 
 - UI и API: `http://localhost:8080`
 - Swagger: `http://localhost:8080/swagger-ui.html`
+- Health: `http://localhost:8080/actuator/health`
 - H2: данные в volume `receiptbook-data` (`/app/data`)
+- Иконки: volume `receiptbook-uploads` (`/app/uploads`)
+- JWT-ключи: `./.secrets` монтируется в `/app/.secrets:ro`
+- Mailpit UI: `http://localhost:8025`
 
 В контейнере фронтенд собирается в статику и раздаётся Spring Boot.
 Это не Vite dev server с HMR; для разработки фронта используйте `npm run dev`.
+
+## Docker с PostgreSQL (web-профиль)
+
+```bash
+cp .env.example .env
+# заполните POSTGRES_PASSWORD, APP_ADMIN_EMAIL, APP_ADMIN_PASSWORD
+make web-up
+```
+
+- приложение: `http://localhost:8080`
+- PostgreSQL: внутренний сервис `postgres`
+- миграции применяются Flyway при старте
+- для локального HTTP оставьте `APP_AUTH_REFRESH_COOKIE_SECURE=false`;
+  в production за HTTPS — `true`
+
+С Mailpit:
+
+```bash
+make web-up-mailpit
+```
+
+Без Mailpit регистрация не сможет отправить письмо: укажите реальный SMTP
+в `.env` или используйте `make web-up-mailpit` для локального стенда.
+Mailpit UI: `http://localhost:8025`.
+
+`docker-compose.web.yml` использует `web`-профиль, PostgreSQL 17 и монтирует
+`.secrets` и volume для иконок. Пароли и админские учётные данные задаются
+через `.env` и не попадают в образ.
+
+## Бэкапы
+
+### Локальная H2
+
+```bash
+make backup-local
+make restore-local
+```
+
+Скрипты создают архив в `backups/` и восстанавливают его в `~/.receiptbook/db`.
+Перед бэкапом и восстановлением остановите приложение, чтобы копия была консистентной.
+
+### PostgreSQL
+
+```bash
+make backup-web
+make restore-web
+```
+
+Используются `pg_dump -Fc` и `pg_restore --clean --if-exists` внутри
+`docker-compose.web.yml`. Файлы также складываются в `backups/`.
+
+## Ограничение частоты запросов
+
+Rate limiting включён по умолчанию и работает в памяти одного инстанса.
+
+- логин: 10 попыток / 15 минут с IP;
+- логин: 5 неудачных попыток / 15 минут на email;
+- регистрация: 5 / час с IP;
+- повторное письмо подтверждения: 3 / 15 минут на email, 10 / час с IP.
+
+При превышении возвращается `429` и заголовок `Retry-After`.
+Настройки — в `app.rate-limit.*`; для нескольких инстансов позже потребуется Redis.
+За доверенным reverse proxy включите `APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS=true`,
+чтобы лимиты считались по `X-Forwarded-For`.
+
+## Иконки книг и рецептов
+
+- `POST /api/books/{id}/icon` — `multipart/form-data`, поле `file`.
+- `DELETE /api/books/{id}/icon`.
+- `GET /api/books/{id}/icon` — отдаёт изображение с проверкой доступа.
+- Аналогично `/api/recipes/{id}/icon`.
+- Поддерживаются PNG, JPEG и WebP, до 5 МБ; PNG/JPEG дополнительно проверяются по размерам.
+- Файлы хранятся в `APP_STORAGE_DIR` (по умолчанию `~/.receiptbook/uploads`).
+- `BookDTO`/`RecipeDTO` содержат `iconUrl`.
+
+## Личный экспорт и импорт
+
+```bash
+GET /api/users/me/export?includeFavorites=false
+GET /api/users/me/export?includeFavorites=true
+POST /api/users/me/import
+```
+
+- экспорт содержит только книги текущего пользователя и их рецепты;
+- `includeFavorites=true` добавляет избранные книги и рецепты;
+- импорт переиспользует теги, ингредиенты и категории по названию;
+- новые категории при импорте создаёт только администратор, остальным — предупреждение;
+- дубликаты книг/рецептов по названию пропускаются;
+- ответ импорта: `{ booksCreated, recipesCreated, favoritesAdded, skipped, warnings }`;
+- пароли и хеши не экспортируются.
+
+## CI
+
+GitHub Actions workflow `.github/workflows/ci.yml` запускается на push/PR в `main`:
+
+- `make ci` — Spotless, backend-тесты, frontend-тесты, сборка;
+- `docker build` — проверка образа.
+
+Sonar подключается отдельно.
+
+## Ротация JWT-ключей
+
+1. Сгенерируйте новую пару ключей.
+2. Замените файлы в `.secrets/` (или в секретах хостинга).
+3. Перезапустите приложение.
+
+Старые access-токены станут невалидными, но refresh-токены останутся рабочими:
+фронт получит `401`, обновит access-токен через `/api/auth/refresh`, и новый токен
+будет подписан уже новым ключом. Для zero-downtime и нескольких инстансов позже
+можно добавить `kid` и хранение предыдущего публичного ключа.
 
 ## Переносимый jar
 
@@ -283,7 +406,8 @@ cd dist
 - запускать из папки `dist` (или задать `JWT_PRIVATE_KEY_PATH` / `JWT_PUBLIC_KEY_PATH`);
 - по умолчанию приложение доступно только с `127.0.0.1:8080`;
 - для доступа по сети добавьте `--server.address=0.0.0.0`;
-- H2-база создаётся в `~/.receiptbook/db`.
+- H2-база создаётся в `~/.receiptbook/db`;
+- иконки сохраняются в `~/.receiptbook/uploads` (можно переопределить `APP_STORAGE_DIR`).
 
 `dist/` добавлен в `.gitignore`.
 
@@ -312,6 +436,8 @@ cd dist
 | POST | `/api/auth/resend-verification` | все |
 | GET | `/api/users/me` | авторизованный |
 | PATCH | `/api/users/me` | авторизованный |
+| GET | `/api/users/me/export` | авторизованный |
+| POST | `/api/users/me/import` | авторизованный |
 | GET | `/api/admin/users` | админ |
 | PATCH | `/api/admin/users/{id}/role` | админ |
 | POST | `/api/admin/users/{id}/block` | админ |
@@ -337,6 +463,8 @@ cd dist
 | DELETE | `/api/books/{id}/collaborators/{collaboratorId}` | владелец или админ |
 | POST | `/api/books/{id}/fork` | авторизованный, публичная книга |
 | POST/DELETE | `/api/books/{id}/favorite` | авторизованный с доступом к книге |
+| POST/DELETE | `/api/books/{id}/icon` | владелец, админ или `WRITE`-со-автор |
+| GET | `/api/books/{id}/icon` | все с учётом видимости |
 | GET | `/api/books/{id}/reviews?page=&size=` | все, публичная книга |
 | POST | `/api/books/{id}/reviews` | авторизованный, не автор книги |
 | PATCH/DELETE | `/api/book-reviews/{id}` | автор отзыва или админ |
@@ -346,6 +474,8 @@ cd dist
 | PATCH | `/api/recipes/{id}` | владелец, админ или `WRITE`-со-автор |
 | DELETE | `/api/recipes/{id}` | владелец, админ или `DELETE`-со-автор |
 | POST/DELETE | `/api/recipes/{id}/favorite` | авторизованный с доступом к книге |
+| POST/DELETE | `/api/recipes/{id}/icon` | владелец, админ или `WRITE`-со-автор |
+| GET | `/api/recipes/{id}/icon` | все с учётом видимости |
 | GET | `/api/recipes/{id}/reviews?page=&size=` | все, публичная книга |
 | POST | `/api/recipes/{id}/reviews` | авторизованный, не автор рецепта |
 | PATCH/DELETE | `/api/recipe-reviews/{id}` | автор отзыва или админ |
@@ -380,6 +510,7 @@ cd dist
 - Один отзыв на пользователя и объект; автор не оценивает свой объект.
 - `BookDTO`/`RecipeDTO` содержат `rating`, `reviewCount` и `favorite`.
 - Избранное: книги и рецепты, фильтр `?favorite=true`.
+- Иконки: `iconUrl` и `/api/books/{id}/icon`, `/api/recipes/{id}/icon`.
 - Комментарии к предложениям плоские, с ответом через `replyToCommentId`.
 - In-app уведомления: новое предложение, решение по предложению, добавление со-автора.
 - Поиск по `q` требует все слова из запроса.
@@ -444,11 +575,7 @@ APP_ADMIN_PASSWORD=<strong-password>
 
 ## Roadmap
 
-- со-авторы с правами RWD;
-- предложения изменений (pull request-подобный workflow);
-- форки книг;
-- Flyway-миграции;
-- refresh-токены и отзыв сессий;
-- админ-панель;
-- оптимизация N+1 при загрузке книг/рецептов;
-- отзывы, рейтинги, иконки и комментарии.
+- Stage 7: ИИ-импорт рецептов по скриншоту (черновик с подтверждением пользователем);
+- rate limiting на Redis при нескольких инстансах;
+- multi-key JWT rotation;
+- оптимизация N+1 при загрузке книг/рецептов.
