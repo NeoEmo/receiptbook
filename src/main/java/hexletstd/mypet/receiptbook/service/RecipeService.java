@@ -39,7 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class RecipeService {
 	private static final Set<String> ALLOWED_SORT_FIELDS =
-			Set.of("title", "createdAt", "updatedAt", "time", "calories");
+			Set.of("title", "createdAt", "updatedAt", "time", "calories", "rating");
 	private final RecipeRepository recipeRepository;
 	private final BookRepository bookRepository;
 	private final BookCollaboratorRepository collaboratorRepository;
@@ -47,6 +47,7 @@ public class RecipeService {
 	private final RecipeMapper recipeMapper;
 	private final RecipeSpecification recipeSpecification;
 	private final BookAccess bookAccess;
+	private final FavoriteService favoriteService;
 
 	public RecipeService(
 			RecipeRepository recipeRepository,
@@ -55,7 +56,8 @@ public class RecipeService {
 			UserRepository userRepository,
 			RecipeMapper recipeMapper,
 			RecipeSpecification recipeSpecification,
-			BookAccess bookAccess
+			BookAccess bookAccess,
+			FavoriteService favoriteService
 	) {
 		this.recipeRepository = recipeRepository;
 		this.bookRepository = bookRepository;
@@ -64,6 +66,7 @@ public class RecipeService {
 		this.recipeMapper = recipeMapper;
 		this.recipeSpecification = recipeSpecification;
 		this.bookAccess = bookAccess;
+		this.favoriteService = favoriteService;
 	}
 
 	public PageDTO<RecipeDTO> findAll(RecipeParamsDTO params, User currentUser) {
@@ -79,8 +82,11 @@ public class RecipeService {
 		Page<Recipe> page = recipeRepository.findAll(recipeSpecification.build(params, currentUser), pageable);
 		List<Recipe> recipes = page.getContent();
 		Map<Long, Set<BookPermission>> permissions = collaboratorPermissions(recipes, currentUser);
+		Set<Long> favoriteIds =
+				favoriteService.favoriteRecipeIds(currentUser, recipes.stream().map(Recipe::getId).toList());
 		List<RecipeDTO> items = recipes.stream().map(recipe -> {
 			RecipeDTO dto = recipeMapper.toDTO(recipe);
+			dto.setFavorite(favoriteIds.contains(recipe.getId()));
 			applyPermissions(
 					dto,
 					recipe,
@@ -98,6 +104,7 @@ public class RecipeService {
 		Recipe recipe = findEntity(id);
 		bookAccess.checkRead(recipe.getBook(), currentUser);
 		RecipeDTO dto = recipeMapper.toDTO(recipe);
+		dto.setFavorite(!favoriteService.favoriteRecipeIds(currentUser, List.of(recipe.getId())).isEmpty());
 		applyPermissions(dto, recipe, currentUser, bookAccess.permissions(recipe.getBook(), currentUser));
 		applyAuditNames(List.of(dto));
 		return dto;

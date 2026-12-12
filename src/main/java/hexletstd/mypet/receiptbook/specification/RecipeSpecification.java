@@ -4,6 +4,7 @@ import hexletstd.mypet.receiptbook.dto.recipe.RecipeParamsDTO;
 import hexletstd.mypet.receiptbook.model.Book;
 import hexletstd.mypet.receiptbook.model.BookCollaborator;
 import hexletstd.mypet.receiptbook.model.Recipe;
+import hexletstd.mypet.receiptbook.model.RecipeFavorite;
 import hexletstd.mypet.receiptbook.model.Tag;
 import hexletstd.mypet.receiptbook.model.User;
 import hexletstd.mypet.receiptbook.model.enums.BookVisibility;
@@ -43,7 +44,8 @@ public class RecipeSpecification {
 		 .and(withTagId(params.getTagId()))
 		 .and(withDifficulty(params.getDifficulty()))
 		 .and(withCuisine(params.getCuisine()))
-		 .and(withAuthorId(params.getAuthorId()));
+		 .and(withAuthorId(params.getAuthorId()))
+		 .and(withFavorite(params.isFavorite(), currentUser));
 	}
 
 	/**
@@ -78,6 +80,9 @@ public class RecipeSpecification {
 
 	/**
 	 * Добавляет поиск по названию и описанию без учёта регистра.
+	 * <p>
+	 * Несколько слов объединяются через {@code AND}: каждое слово должно встретиться
+	 * хотя бы в названии или описании.
 	 */
 	private Specification<Recipe> withQuery(String q) {
 		return (root, query, cb) -> {
@@ -85,11 +90,38 @@ public class RecipeSpecification {
 				return cb.conjunction();
 			}
 
-			String pattern = LikePattern.contains(q);
-			return cb.or(
-					cb.like(cb.lower(root.get("title")), pattern, LikePattern.escapeChar()),
-					cb.like(cb.lower(root.get("description")), pattern, LikePattern.escapeChar())
-			);
+			List<Predicate> predicates = new ArrayList<>();
+			for (String term : q.trim().split("\\s+")) {
+				String pattern = LikePattern.contains(term);
+				predicates.add(cb.or(
+						cb.like(cb.lower(root.get("title")), pattern, LikePattern.escapeChar()),
+						cb.like(cb.lower(root.get("description")), pattern, LikePattern.escapeChar())
+				));
+			}
+			return cb.and(predicates.toArray(new Predicate[0]));
+		};
+	}
+
+	/**
+	 * Ограничивает выборку избранными рецептами текущего пользователя.
+	 */
+	private Specification<Recipe> withFavorite(boolean favorite, User currentUser) {
+		return (root, query, cb) -> {
+			if (!favorite) {
+				return cb.conjunction();
+			}
+			if (currentUser == null) {
+				return cb.disjunction();
+			}
+			Subquery<Long> favoriteSubquery = query.subquery(Long.class);
+			Root<RecipeFavorite> favoriteRoot = favoriteSubquery.from(RecipeFavorite.class);
+			favoriteSubquery
+				.select(favoriteRoot.get("id"))
+			 .where(
+					 cb.equal(favoriteRoot.get("recipe"), root),
+					 cb.equal(favoriteRoot.get("user").get("id"), currentUser.getId())
+			 );
+			return cb.exists(favoriteSubquery);
 		};
 	}
 

@@ -12,4 +12,5 @@ public class BookParamsDTO {
 	private String q;
 	private Long authorId;
 	private Long tagId;
+	private boolean favorite;
 }

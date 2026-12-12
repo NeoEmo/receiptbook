@@ -29,17 +29,20 @@ public class BookCollaboratorService {
 	private final BookRepository bookRepository;
 	private final UserRepository userRepository;
 	private final BookAccess bookAccess;
+	private final NotificationService notificationService;
 
 	public BookCollaboratorService(
 			BookCollaboratorRepository collaboratorRepository,
 			BookRepository bookRepository,
 			UserRepository userRepository,
-			BookAccess bookAccess
+			BookAccess bookAccess,
+			NotificationService notificationService
 	) {
 		this.collaboratorRepository = collaboratorRepository;
 		this.bookRepository = bookRepository;
 		this.userRepository = userRepository;
 		this.bookAccess = bookAccess;
+		this.notificationService = notificationService;
 	}
 
 	/**
@@ -92,7 +95,9 @@ public class BookCollaboratorService {
 		collaborator.setBook(book);
 		collaborator.setUser(user);
 		collaborator.setPermissions(BookAccess.normalize(dto.getPermissions()));
-		return toDTO(collaboratorRepository.save(collaborator));
+		BookCollaborator saved = collaboratorRepository.save(collaborator);
+		notificationService.collaboratorAdded(saved);
+		return toDTO(saved);
 	}
 
 	/**

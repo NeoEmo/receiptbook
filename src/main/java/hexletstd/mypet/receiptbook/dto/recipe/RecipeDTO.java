@@ -38,6 +38,9 @@ public class RecipeDTO {
 	private String createdByName;
 	private Long updatedById;
 	private String updatedByName;
+	private double rating;
+	private int reviewCount;
+	private boolean favorite;
 	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
 	private LocalDateTime createdAt;
 	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

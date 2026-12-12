@@ -42,19 +42,22 @@ public class ProposalService {
 	private final RecipeService recipeService;
 	private final BookAccess bookAccess;
 	private final ObjectMapper objectMapper;
+	private final NotificationService notificationService;
 
 	public ProposalService(
 			ProposalRepository proposalRepository,
 			RecipeRepository recipeRepository,
 			RecipeService recipeService,
 			BookAccess bookAccess,
-			ObjectMapper objectMapper
+			ObjectMapper objectMapper,
+			NotificationService notificationService
 	) {
 		this.proposalRepository = proposalRepository;
 		this.recipeRepository = recipeRepository;
 		this.recipeService = recipeService;
 		this.bookAccess = bookAccess;
 		this.objectMapper = objectMapper;
+		this.notificationService = notificationService;
 	}
 
 	/**
@@ -96,7 +99,9 @@ public class ProposalService {
 		proposal.setPayload(writePayload(dto.getPayload()));
 		proposal.setComment(dto.getComment());
 		proposal.setStatus(ProposalStatus.PENDING);
-		return toDTO(proposalRepository.save(proposal));
+		Proposal saved = proposalRepository.save(proposal);
+		notificationService.proposalCreated(saved);
+		return toDTO(saved);
 	}
 
 	/**
@@ -170,6 +175,7 @@ public class ProposalService {
 		recipeService.update(recipe.getId(), readPayload(proposal.getPayload()), currentUser);
 		proposal.setStatus(ProposalStatus.ACCEPTED);
 		decide(proposal, currentUser);
+		notificationService.proposalDecided(proposal);
 		return toDTO(proposal);
 	}
 
@@ -187,6 +193,7 @@ public class ProposalService {
 		requirePending(proposal);
 		proposal.setStatus(ProposalStatus.REJECTED);
 		decide(proposal, currentUser);
+		notificationService.proposalDecided(proposal);
 		return toDTO(proposal);
 	}
 

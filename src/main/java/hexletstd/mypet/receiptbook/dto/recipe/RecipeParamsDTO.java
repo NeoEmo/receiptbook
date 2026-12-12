@@ -18,4 +18,5 @@ public class RecipeParamsDTO {
 	private Difficulty difficulty;
 	private Cuisine cuisine;
 	private Long authorId;
+	private boolean favorite;
 }

@@ -40,7 +40,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class BookService {
-	private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("title", "createdAt", "updatedAt");
+	private static final Set<String> ALLOWED_SORT_FIELDS =
+			Set.of("title", "createdAt", "updatedAt", "rating");
 	private final BookRepository bookRepository;
 	private final RecipeRepository recipeRepository;
 	private final BookCollaboratorRepository collaboratorRepository;
@@ -48,6 +49,7 @@ public class BookService {
 	private final BookMapper bookMapper;
 	private final BookSpecification bookSpecification;
 	private final BookAccess bookAccess;
+	private final FavoriteService favoriteService;
 
 	public BookService(
 			BookRepository bookRepository,
@@ -56,7 +58,8 @@ public class BookService {
 			UserRepository userRepository,
 			BookMapper bookMapper,
 			BookSpecification bookSpecification,
-			BookAccess bookAccess
+			BookAccess bookAccess,
+			FavoriteService favoriteService
 	) {
 		this.bookRepository = bookRepository;
 		this.recipeRepository = recipeRepository;
@@ -65,6 +68,7 @@ public class BookService {
 		this.bookMapper = bookMapper;
 		this.bookSpecification = bookSpecification;
 		this.bookAccess = bookAccess;
+		this.favoriteService = favoriteService;
 	}
 
 	public PageDTO<BookDTO> findAll(BookParamsDTO params, User currentUser) {
@@ -89,8 +93,11 @@ public class BookService {
 				 RecipeRepository.BookRecipeCount::getRecipeCount
 		 ));
 		Map<Long, Set<BookPermission>> permissions = collaboratorPermissions(books, currentUser);
+		Set<Long> favoriteIds =
+				favoriteService.favoriteBookIds(currentUser, books.stream().map(Book::getId).toList());
 		List<BookDTO> items = books.stream().map(book -> {
 			BookDTO dto = bookMapper.toDTO(book, recipeCounts.getOrDefault(book.getId(), 0L));
+			dto.setFavorite(favoriteIds.contains(book.getId()));
 			applyPermissions(dto, book, currentUser, permissions.getOrDefault(book.getId(), Set.of()));
 			return dto;
 		}).toList();
@@ -103,6 +110,7 @@ public class BookService {
 		Book book = findEntity(id);
 		bookAccess.checkRead(book, currentUser);
 		BookDTO dto = toDto(book);
+		dto.setFavorite(!favoriteService.favoriteBookIds(currentUser, List.of(book.getId())).isEmpty());
 		applyPermissions(dto, book, currentUser, bookAccess.permissions(book, currentUser));
 		applyAuditNames(List.of(dto));
 		return dto;

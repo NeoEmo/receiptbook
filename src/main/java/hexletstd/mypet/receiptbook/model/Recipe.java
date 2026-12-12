@@ -116,6 +116,10 @@ public class Recipe extends SuperObject {
 	@Column(name = "updated_by_id")
 	private Long updatedById;
 	/**
+	 * Количество отзывов рецепта.
+	 */
+	private int reviewCount;
+	/**
 	 * Рейтинг рецепта. Зарезервировано для будущей функциональности отзывов;
 	 * в DTO прототипа не выводится.
 	 */

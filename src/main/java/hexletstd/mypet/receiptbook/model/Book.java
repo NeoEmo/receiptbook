@@ -99,6 +99,14 @@ public class Book extends SuperObject {
 	@Column(name = "updated_by_id")
 	private Long updatedById;
 	/**
+	 * Средний рейтинг книги.
+	 */
+	private double rating;
+	/**
+	 * Количество отзывов книги.
+	 */
+	private int reviewCount;
+	/**
 	 * Версия сущности для оптимистичной блокировки.
 	 */
 	@Version

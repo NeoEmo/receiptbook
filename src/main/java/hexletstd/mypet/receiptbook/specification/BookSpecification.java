@@ -3,6 +3,7 @@ package hexletstd.mypet.receiptbook.specification;
 import hexletstd.mypet.receiptbook.dto.book.BookParamsDTO;
 import hexletstd.mypet.receiptbook.model.Book;
 import hexletstd.mypet.receiptbook.model.BookCollaborator;
+import hexletstd.mypet.receiptbook.model.BookFavorite;
 import hexletstd.mypet.receiptbook.model.Tag;
 import hexletstd.mypet.receiptbook.model.User;
 import hexletstd.mypet.receiptbook.model.enums.BookVisibility;
@@ -36,7 +37,8 @@ public class BookSpecification {
 		return withVisibility(currentUser)
 			.and(withQuery(params.getQ()))
 		 .and(withAuthorId(params.getAuthorId()))
-		 .and(withTagId(params.getTagId()));
+		 .and(withTagId(params.getTagId()))
+		 .and(withFavorite(params.isFavorite(), currentUser));
 	}
 
 	/**
@@ -70,6 +72,9 @@ public class BookSpecification {
 
 	/**
 	 * Добавляет поиск по названию и описанию без учёта регистра.
+	 * <p>
+	 * Несколько слов объединяются через {@code AND}: каждое слово должно встретиться
+	 * хотя бы в названии или описании.
 	 */
 	private Specification<Book> withQuery(String q) {
 		return (root, query, cb) -> {
@@ -77,11 +82,38 @@ public class BookSpecification {
 				return cb.conjunction();
 			}
 
-			String pattern = LikePattern.contains(q);
-			return cb.or(
-					cb.like(cb.lower(root.get("title")), pattern, LikePattern.escapeChar()),
-					cb.like(cb.lower(root.get("description")), pattern, LikePattern.escapeChar())
-			);
+			List<Predicate> predicates = new ArrayList<>();
+			for (String term : q.trim().split("\\s+")) {
+				String pattern = LikePattern.contains(term);
+				predicates.add(cb.or(
+						cb.like(cb.lower(root.get("title")), pattern, LikePattern.escapeChar()),
+						cb.like(cb.lower(root.get("description")), pattern, LikePattern.escapeChar())
+				));
+			}
+			return cb.and(predicates.toArray(new Predicate[0]));
+		};
+	}
+
+	/**
+	 * Ограничивает выборку избранными книгами текущего пользователя.
+	 */
+	private Specification<Book> withFavorite(boolean favorite, User currentUser) {
+		return (root, query, cb) -> {
+			if (!favorite) {
+				return cb.conjunction();
+			}
+			if (currentUser == null) {
+				return cb.disjunction();
+			}
+			Subquery<Long> favoriteSubquery = query.subquery(Long.class);
+			Root<BookFavorite> favoriteRoot = favoriteSubquery.from(BookFavorite.class);
+			favoriteSubquery
+				.select(favoriteRoot.get("id"))
+			 .where(
+					 cb.equal(favoriteRoot.get("book"), root),
+					 cb.equal(favoriteRoot.get("user").get("id"), currentUser.getId())
+			 );
+			return cb.exists(favoriteSubquery);
 		};
 	}
 
