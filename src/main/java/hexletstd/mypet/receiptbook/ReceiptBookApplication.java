@@ -1,6 +1,8 @@
 package hexletstd.mypet.receiptbook;
 
 import hexletstd.mypet.receiptbook.config.AuthProperties;
+import hexletstd.mypet.receiptbook.config.RateLimitProperties;
+import hexletstd.mypet.receiptbook.config.StorageProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -16,7 +18,11 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 @EnableJpaAuditing(auditorAwareRef = "auditorAware")
 @EnableScheduling
-@EnableConfigurationProperties(AuthProperties.class)
+@EnableConfigurationProperties({
+		AuthProperties.class,
+		StorageProperties.class,
+		RateLimitProperties.class,
+})
 public class ReceiptBookApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(ReceiptBookApplication.class, args);

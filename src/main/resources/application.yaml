@@ -5,6 +5,10 @@ spring:
     active: local
   jpa:
     open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
   mail:
     host: ${SPRING_MAIL_HOST:localhost}
     port: ${SPRING_MAIL_PORT:1025}
@@ -14,11 +18,39 @@ spring:
       mail.smtp.auth: ${SPRING_MAIL_AUTH:false}
       mail.smtp.starttls.enable: ${SPRING_MAIL_STARTTLS:false}
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    mail:
+      enabled: false
+
 rsa:
   private-key: file:${JWT_PRIVATE_KEY_PATH:.secrets/jwt_private_key}
   public-key: file:${JWT_PUBLIC_KEY_PATH:.secrets/jwt_public_key}
 
 app:
+  storage:
+    upload-dir: ${APP_STORAGE_DIR:${user.home}/.receiptbook/uploads}
+    max-size-bytes: 5242880
+    max-dimension: 4096
+  rate-limit:
+    enabled: ${APP_RATE_LIMIT_ENABLED:true}
+    trust-forwarded-headers: ${APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS:false}
+    login-ip-limit: 10
+    login-email-limit: 5
+    login-window: 15m
+    register-ip-limit: 5
+    register-window: 1h
+    resend-email-limit: 3
+    resend-ip-limit: 10
+    resend-window: 15m
   auth:
     access-token-ttl: 15m
     refresh-token-ttl: 30d

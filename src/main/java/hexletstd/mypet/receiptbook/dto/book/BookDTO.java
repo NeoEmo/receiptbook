@@ -21,6 +21,7 @@ public class BookDTO {
 	private String authorName;
 	private List<TagDTO> tags;
 	private long recipeCount;
+	private String iconUrl;
 	private boolean canEdit;
 	private boolean canDelete;
 	private boolean canManageCollaborators;

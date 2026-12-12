@@ -34,6 +34,10 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long>, JpaSpecif
 	@EntityGraph(attributePaths = {"book", "author", "category"})
 	Optional<Recipe> findById(Long id);
 
+	boolean existsByTitleIgnoreCaseAndBookId(String title, Long bookId);
+
+	Optional<Recipe> findFirstByTitleIgnoreCaseAndBookTitleIgnoreCase(String title, String bookTitle);
+
 	/**
 	 * Проекция количества рецептов по книге для пакетного подсчёта.
 	 */

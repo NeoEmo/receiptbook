@@ -36,6 +36,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @Transactional(readOnly = true)
@@ -50,6 +51,7 @@ public class BookService {
 	private final BookSpecification bookSpecification;
 	private final BookAccess bookAccess;
 	private final FavoriteService favoriteService;
+	private final FileStorageService fileStorageService;
 
 	public BookService(
 			BookRepository bookRepository,
@@ -59,7 +61,8 @@ public class BookService {
 			BookMapper bookMapper,
 			BookSpecification bookSpecification,
 			BookAccess bookAccess,
-			FavoriteService favoriteService
+			FavoriteService favoriteService,
+			FileStorageService fileStorageService
 	) {
 		this.bookRepository = bookRepository;
 		this.recipeRepository = recipeRepository;
@@ -69,6 +72,7 @@ public class BookService {
 		this.bookSpecification = bookSpecification;
 		this.bookAccess = bookAccess;
 		this.favoriteService = favoriteService;
+		this.fileStorageService = fileStorageService;
 	}
 
 	public PageDTO<BookDTO> findAll(BookParamsDTO params, User currentUser) {
@@ -155,7 +159,65 @@ public class BookService {
 	public void delete(Long id, User currentUser) {
 		Book book = findEntity(id);
 		bookAccess.checkDelete(book, currentUser);
+		fileStorageService.deleteBookIcon(id);
 		bookRepository.delete(book);
+	}
+
+	/**
+	 * Загружает иконку книги.
+	 *
+	 * @param id идентификатор книги
+	 * @param file изображение
+	 * @param currentUser текущий пользователь
+	 * @return обновлённая книга
+	 */
+	@Transactional
+	public BookDTO updateIcon(Long id, MultipartFile file, User currentUser) {
+		Book book = findEntity(id);
+		bookAccess.checkWrite(book, currentUser);
+		book.setIconUrl(fileStorageService.storeBookIcon(id, file));
+		book.setUpdatedById(currentUser.getId());
+		BookDTO result = toDto(book);
+		result.setFavorite(!favoriteService.favoriteBookIds(currentUser, List.of(id)).isEmpty());
+		applyPermissions(result, book, currentUser, bookAccess.permissions(book, currentUser));
+		applyAuditNames(List.of(result));
+		return result;
+	}
+
+	/**
+	 * Удаляет иконку книги.
+	 *
+	 * @param id идентификатор книги
+	 * @param currentUser текущий пользователь
+	 * @return обновлённая книга
+	 */
+	@Transactional
+	public BookDTO deleteIcon(Long id, User currentUser) {
+		Book book = findEntity(id);
+		bookAccess.checkWrite(book, currentUser);
+		fileStorageService.deleteBookIcon(id);
+		book.setIconUrl(null);
+		book.setUpdatedById(currentUser.getId());
+		BookDTO result = toDto(book);
+		result.setFavorite(!favoriteService.favoriteBookIds(currentUser, List.of(id)).isEmpty());
+		applyPermissions(result, book, currentUser, bookAccess.permissions(book, currentUser));
+		applyAuditNames(List.of(result));
+		return result;
+	}
+
+	/**
+	 * Возвращает иконку книги.
+	 *
+	 * @param id идентификатор книги
+	 * @param currentUser текущий пользователь
+	 * @return файл иконки
+	 */
+	public StoredFile findIcon(Long id, User currentUser) {
+		Book book = findEntity(id);
+		bookAccess.checkRead(book, currentUser);
+		return fileStorageService
+			.findBookIcon(id)
+		 .orElseThrow(() -> new ResourceNotFoundException("Book icon not found"));
 	}
 
 	/**

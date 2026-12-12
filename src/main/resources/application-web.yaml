@@ -22,4 +22,4 @@ app:
     email: ${APP_ADMIN_EMAIL:}
     password: ${APP_ADMIN_PASSWORD:}
   auth:
-    refresh-cookie-secure: true
+    refresh-cookie-secure: ${APP_AUTH_REFRESH_COOKIE_SECURE:true}

@@ -7,8 +7,12 @@ import hexletstd.mypet.receiptbook.dto.book.BookPatchDTO;
 import hexletstd.mypet.receiptbook.dto.common.PageDTO;
 import hexletstd.mypet.receiptbook.security.CurrentUser;
 import hexletstd.mypet.receiptbook.service.BookService;
+import hexletstd.mypet.receiptbook.service.StoredFile;
 import jakarta.validation.Valid;
 import java.net.URI;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,7 +22,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
@@ -74,5 +80,27 @@ public class BookController {
 		 .buildAndExpand(created.getId())
 		 .toUri();
 		return ResponseEntity.created(location).body(created);
+	}
+
+	@PostMapping(value = "/{id}/icon", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ResponseEntity<BookDTO> uploadIcon(
+			@PathVariable Long id,
+			@RequestParam("file") MultipartFile file
+	) {
+		return ResponseEntity.ok(bookService.updateIcon(id, file, currentUser.require()));
+	}
+
+	@DeleteMapping("/{id}/icon")
+	public ResponseEntity<BookDTO> deleteIcon(@PathVariable Long id) {
+		return ResponseEntity.ok(bookService.deleteIcon(id, currentUser.require()));
+	}
+
+	@GetMapping(value = "/{id}/icon")
+	public ResponseEntity<Resource> icon(@PathVariable Long id) {
+		StoredFile file = bookService.findIcon(id, currentUser.getOrNull());
+		return ResponseEntity
+			.ok()
+		 .contentType(MediaType.parseMediaType(file.contentType()))
+		 .body(new FileSystemResource(file.path()));
 	}
 }

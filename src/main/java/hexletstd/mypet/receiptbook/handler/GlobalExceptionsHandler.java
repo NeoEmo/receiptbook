@@ -7,12 +7,14 @@ import hexletstd.mypet.receiptbook.exceptions.ForbiddenException;
 import hexletstd.mypet.receiptbook.exceptions.ResourceAlreadyExistsException;
 import hexletstd.mypet.receiptbook.exceptions.ResourceNotFoundException;
 import hexletstd.mypet.receiptbook.exceptions.ServiceUnavailableException;
+import hexletstd.mypet.receiptbook.exceptions.TooManyRequestsException;
 import hexletstd.mypet.receiptbook.exceptions.UnauthorizedException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -58,6 +60,14 @@ public class GlobalExceptionsHandler {
 			ServiceUnavailableException e
 	) {
 		return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("message", e.getMessage()));
+	}
+
+	@ExceptionHandler(TooManyRequestsException.class)
+	public ResponseEntity<Map<String, String>> handleTooManyRequestsException(TooManyRequestsException e) {
+		return ResponseEntity
+			.status(HttpStatus.TOO_MANY_REQUESTS)
+		 .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()))
+		 .body(Map.of("message", e.getMessage()));
 	}
 
 	@ExceptionHandler(BadRequestException.class)

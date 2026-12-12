@@ -14,5 +14,14 @@ spring:
       enabled: false
 
 app:
+  storage:
+    upload-dir: ${java.io.tmpdir}/receiptbook-test-uploads
+  rate-limit:
+    enabled: false
   auth:
     email-verification-enabled: false
+
+management:
+  health:
+    mail:
+      enabled: false

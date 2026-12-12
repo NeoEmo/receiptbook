@@ -32,6 +32,7 @@ public class RecipeDTO {
 	private List<TagDTO> tags;
 	private List<StepDTO> steps;
 	private List<RecipeIngredientDTO> ingredients;
+	private String iconUrl;
 	private boolean canEdit;
 	private boolean canDelete;
 	private Long createdById;

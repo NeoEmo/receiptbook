@@ -38,6 +38,8 @@ public class SecurityConfig {
 		 .authorizeHttpRequests(auth -> auth
 		 	.requestMatchers("/error", "/h2-console", "/h2-console/**")
 		  .permitAll()
+		  .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
+		  .permitAll()
 		  .requestMatchers(
 				  "/swagger-ui.html",
 				  "/swagger-ui/**",

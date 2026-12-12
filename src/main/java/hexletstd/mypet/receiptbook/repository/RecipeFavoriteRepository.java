@@ -13,5 +13,7 @@ public interface RecipeFavoriteRepository extends JpaRepository<RecipeFavorite, 
 
 	List<RecipeFavorite> findByUserIdAndRecipeIdIn(Long userId, Collection<Long> recipeIds);
 
+	List<RecipeFavorite> findByUserId(Long userId);
+
 	void deleteByUserIdAndRecipeId(Long userId, Long recipeId);
 }

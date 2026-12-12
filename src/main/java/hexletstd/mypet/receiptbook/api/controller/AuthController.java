@@ -13,16 +13,21 @@ import hexletstd.mypet.receiptbook.exceptions.ResourceNotFoundException;
 import hexletstd.mypet.receiptbook.exceptions.UnauthorizedException;
 import hexletstd.mypet.receiptbook.model.User;
 import hexletstd.mypet.receiptbook.repository.UserRepository;
+import hexletstd.mypet.receiptbook.security.ClientIpResolver;
 import hexletstd.mypet.receiptbook.security.CurrentUser;
 import hexletstd.mypet.receiptbook.security.JWTUtils;
 import hexletstd.mypet.receiptbook.service.EmailVerificationService;
 import hexletstd.mypet.receiptbook.service.GoogleAuthService;
+import hexletstd.mypet.receiptbook.service.RateLimitService;
 import hexletstd.mypet.receiptbook.service.RefreshTokenService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.Locale;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,6 +47,8 @@ public class AuthController {
 	private final AuthProperties authProperties;
 	private final CurrentUser currentUser;
 	private final EmailVerificationService emailVerificationService;
+	private final RateLimitService rateLimitService;
+	private final ClientIpResolver clientIpResolver;
 
 	public AuthController(
 			AuthenticationManager authenticationManager,
@@ -52,7 +59,9 @@ public class AuthController {
 			GoogleAuthService googleAuthService,
 			AuthProperties authProperties,
 			CurrentUser currentUser,
-			EmailVerificationService emailVerificationService
+			EmailVerificationService emailVerificationService,
+			RateLimitService rateLimitService,
+			ClientIpResolver clientIpResolver
 	) {
 		this.authenticationManager = authenticationManager;
 		this.userRepository = userRepository;
@@ -63,6 +72,8 @@ public class AuthController {
 		this.authProperties = authProperties;
 		this.currentUser = currentUser;
 		this.emailVerificationService = emailVerificationService;
+		this.rateLimitService = rateLimitService;
+		this.clientIpResolver = clientIpResolver;
 	}
 
 	@GetMapping("/providers")
@@ -83,10 +94,20 @@ public class AuthController {
 	}
 
 	@PostMapping("/login")
-	public ResponseEntity<TokenDTO> login(@Valid @RequestBody UserAuthDTO dto) {
-		authenticationManager.authenticate(
-				new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword())
-		);
+	public ResponseEntity<TokenDTO> login(@Valid @RequestBody UserAuthDTO dto, HttpServletRequest request) {
+		String ip = clientIpResolver.resolve(request);
+		String email = normalizeEmail(dto.getEmail());
+		rateLimitService.checkLoginIp(ip);
+		rateLimitService.assertLoginEmailAllowed(email);
+		try {
+			authenticationManager.authenticate(
+					new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword())
+			);
+		} catch (AuthenticationException e) {
+			rateLimitService.recordLoginFailure(email);
+			throw e;
+		}
+		rateLimitService.clearLoginFailures(email);
 
 		User user = userRepository
 			.findByEmailIgnoreCase(dto.getEmail())
@@ -106,7 +127,12 @@ public class AuthController {
 	}
 
 	@PostMapping("/resend-verification")
-	public ResponseEntity<Void> resendVerification(@Valid @RequestBody ResendVerificationDTO dto) {
+	public ResponseEntity<Void> resendVerification(
+			@Valid @RequestBody ResendVerificationDTO dto,
+			HttpServletRequest request
+	) {
+		rateLimitService.checkResendIp(clientIpResolver.resolve(request));
+		rateLimitService.checkResendEmail(dto.getEmail());
 		emailVerificationService.resend(dto.getEmail());
 		return ResponseEntity.accepted().build();
 	}
@@ -151,5 +177,9 @@ public class AuthController {
 			.ok()
 		 .header(HttpHeaders.SET_COOKIE, refreshCookie.create(refreshToken).toString())
 		 .body(jwtUtils.generateToken(user));
+	}
+
+	private String normalizeEmail(String email) {
+		return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
 	}
 }

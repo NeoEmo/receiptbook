@@ -13,5 +13,7 @@ public interface BookFavoriteRepository extends JpaRepository<BookFavorite, Long
 
 	List<BookFavorite> findByUserIdAndBookIdIn(Long userId, Collection<Long> bookIds);
 
+	List<BookFavorite> findByUserId(Long userId);
+
 	void deleteByUserIdAndBookId(Long userId, Long bookId);
 }

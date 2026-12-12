@@ -34,6 +34,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @Transactional(readOnly = true)
@@ -48,6 +49,7 @@ public class RecipeService {
 	private final RecipeSpecification recipeSpecification;
 	private final BookAccess bookAccess;
 	private final FavoriteService favoriteService;
+	private final FileStorageService fileStorageService;
 
 	public RecipeService(
 			RecipeRepository recipeRepository,
@@ -57,7 +59,8 @@ public class RecipeService {
 			RecipeMapper recipeMapper,
 			RecipeSpecification recipeSpecification,
 			BookAccess bookAccess,
-			FavoriteService favoriteService
+			FavoriteService favoriteService,
+			FileStorageService fileStorageService
 	) {
 		this.recipeRepository = recipeRepository;
 		this.bookRepository = bookRepository;
@@ -67,6 +70,7 @@ public class RecipeService {
 		this.recipeSpecification = recipeSpecification;
 		this.bookAccess = bookAccess;
 		this.favoriteService = favoriteService;
+		this.fileStorageService = fileStorageService;
 	}
 
 	public PageDTO<RecipeDTO> findAll(RecipeParamsDTO params, User currentUser) {
@@ -163,7 +167,65 @@ public class RecipeService {
 	public void delete(Long id, User currentUser) {
 		Recipe recipe = findEntity(id);
 		bookAccess.checkDelete(recipe.getBook(), currentUser);
+		fileStorageService.deleteRecipeIcon(id);
 		recipeRepository.delete(recipe);
+	}
+
+	/**
+	 * Загружает иконку рецепта.
+	 *
+	 * @param id идентификатор рецепта
+	 * @param file изображение
+	 * @param currentUser текущий пользователь
+	 * @return обновлённый рецепт
+	 */
+	@Transactional
+	public RecipeDTO updateIcon(Long id, MultipartFile file, User currentUser) {
+		Recipe recipe = findEntity(id);
+		bookAccess.checkWrite(recipe.getBook(), currentUser);
+		recipe.setIconUrl(fileStorageService.storeRecipeIcon(id, file));
+		recipe.setUpdatedById(currentUser.getId());
+		RecipeDTO result = recipeMapper.toDTO(recipe);
+		result.setFavorite(!favoriteService.favoriteRecipeIds(currentUser, List.of(id)).isEmpty());
+		applyPermissions(result, recipe, currentUser, bookAccess.permissions(recipe.getBook(), currentUser));
+		applyAuditNames(List.of(result));
+		return result;
+	}
+
+	/**
+	 * Удаляет иконку рецепта.
+	 *
+	 * @param id идентификатор рецепта
+	 * @param currentUser текущий пользователь
+	 * @return обновлённый рецепт
+	 */
+	@Transactional
+	public RecipeDTO deleteIcon(Long id, User currentUser) {
+		Recipe recipe = findEntity(id);
+		bookAccess.checkWrite(recipe.getBook(), currentUser);
+		fileStorageService.deleteRecipeIcon(id);
+		recipe.setIconUrl(null);
+		recipe.setUpdatedById(currentUser.getId());
+		RecipeDTO result = recipeMapper.toDTO(recipe);
+		result.setFavorite(!favoriteService.favoriteRecipeIds(currentUser, List.of(id)).isEmpty());
+		applyPermissions(result, recipe, currentUser, bookAccess.permissions(recipe.getBook(), currentUser));
+		applyAuditNames(List.of(result));
+		return result;
+	}
+
+	/**
+	 * Возвращает иконку рецепта.
+	 *
+	 * @param id идентификатор рецепта
+	 * @param currentUser текущий пользователь
+	 * @return файл иконки
+	 */
+	public StoredFile findIcon(Long id, User currentUser) {
+		Recipe recipe = findEntity(id);
+		bookAccess.checkRead(recipe.getBook(), currentUser);
+		return fileStorageService
+			.findRecipeIcon(id)
+		 .orElseThrow(() -> new ResourceNotFoundException("Recipe icon not found"));
 	}
 
 	private void validateCreate(RecipeCreateDTO dto) {
