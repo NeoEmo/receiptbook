@@ -4,10 +4,13 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import FormField from '../components/FormField'
 import GoogleSignInButton from '../components/GoogleSignInButton'
 import PasswordInput from '../components/PasswordInput'
+import ResendVerification from '../components/ResendVerification'
 import { selectAuthNotice, selectAuthStatus } from '../features/auth/authSlice'
 import { loginWithCredentials, loginWithGoogle } from '../features/auth/thunks'
+import { useCountdown } from '../hooks/useCountdown'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { getApiErrorMessage } from '../utils/errors'
+import { getApiErrorMessage, isEmailNotVerified } from '../utils/errors'
+import { getRetryAfterSeconds, isRateLimitError } from '../utils/rateLimit'
 
 export default function LoginPage() {
   const dispatch = useDispatch()
@@ -17,7 +20,9 @@ export default function LoginPage() {
   const storeNotice = useSelector(selectAuthNotice)
   const [values, setValues] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
+  const [unverifiedEmail, setUnverifiedEmail] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [seconds, setSeconds] = useCountdown()
 
   const from = location.state?.from || '/'
   const notice = location.state?.message || storeNotice
@@ -47,11 +52,13 @@ export default function LoginPage() {
 
   const change = (field) => (event) => {
     setValues((previous) => ({ ...previous, [field]: event.target.value }))
+    setUnverifiedEmail('')
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
+    setUnverifiedEmail('')
 
     if (!values.email.trim() || !values.password) {
       setError('Введите email и пароль')
@@ -67,6 +74,14 @@ export default function LoginPage() {
       navigate(from, { replace: true })
     } catch (apiError) {
       setError(getApiErrorMessage(apiError))
+
+      if (isEmailNotVerified(apiError)) {
+        setUnverifiedEmail(values.email.trim())
+      }
+
+      if (isRateLimitError(apiError)) {
+        setSeconds(getRetryAfterSeconds(apiError))
+      }
     } finally {
       setIsSubmitting(false)
     }
@@ -117,10 +132,33 @@ export default function LoginPage() {
               </p>
             ) : null}
 
-            <button type="submit" className="btn btn-primary w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Входим…' : 'Войти'}
+            <button
+              type="submit"
+              className="btn btn-primary w-full"
+              disabled={isSubmitting || seconds > 0}
+            >
+              {seconds > 0
+                ? `Повторите через ${seconds} с`
+                : isSubmitting
+                  ? 'Входим…'
+                  : 'Войти'}
             </button>
           </form>
+
+          {unverifiedEmail ? (
+            <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/40">
+              <p className="text-sm font-medium text-amber-900 dark:text-amber-200">
+                Email ещё не подтверждён
+              </p>
+              <p className="mt-1 text-sm text-amber-800 dark:text-amber-300">
+                Перейдите по ссылке из письма или запросите новое.
+              </p>
+              <ResendVerification
+                email={unverifiedEmail}
+                hint="Письмо придёт на этот адрес, если аккаунт существует."
+              />
+            </div>
+          ) : null}
 
           <GoogleSignInButton onCredential={handleGoogleCredential} disabled={isSubmitting} />
 

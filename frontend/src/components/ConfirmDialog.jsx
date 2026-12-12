@@ -10,6 +10,7 @@ const FOCUSABLE =
  * @param {string} props.title заголовок
  * @param {string} [props.description] пояснение
  * @param {string} [props.confirmLabel] подпись кнопки подтверждения
+ * @param {string} [props.busyLabel] подпись кнопки во время запроса
  * @param {boolean} [props.isBusy] идёт запрос
  * @param {string} [props.error] текст ошибки
  * @param {() => void} props.onConfirm подтвердить
@@ -20,6 +21,7 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Удалить',
+  busyLabel = 'Удаляем…',
   isBusy = false,
   error,
   onConfirm,
@@ -133,7 +135,7 @@ export default function ConfirmDialog({
               onClick={onConfirm}
               disabled={isBusy}
             >
-              {isBusy ? 'Удаляем…' : confirmLabel}
+              {isBusy ? busyLabel : confirmLabel}
             </button>
           </div>
         </div>

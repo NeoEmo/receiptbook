@@ -27,6 +27,15 @@ export const authApi = baseApi.injectEndpoints({
       query: (body) => ({ url: '/users/me', method: 'PATCH', body }),
       invalidatesTags: ['User'],
     }),
+    verifyEmail: build.mutation({
+      query: (token) => ({ url: '/auth/verify-email', method: 'POST', body: { token } }),
+    }),
+    resendVerification: build.mutation({
+      query: (email) => ({ url: '/auth/resend-verification', method: 'POST', body: { email } }),
+    }),
+    logoutAll: build.mutation({
+      query: () => ({ url: '/auth/logout-all', method: 'POST' }),
+    }),
   }),
 })
 
@@ -38,4 +47,7 @@ export const {
   useLogoutMutation,
   useGetMeQuery,
   useUpdateMeMutation,
+  useVerifyEmailMutation,
+  useResendVerificationMutation,
+  useLogoutAllMutation,
 } = authApi

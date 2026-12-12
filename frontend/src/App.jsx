@@ -17,6 +17,7 @@ const RecipeFormPage = lazy(() => import('./pages/RecipeFormPage'))
 const RecipePage = lazy(() => import('./pages/RecipePage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
 const TagPage = lazy(() => import('./pages/TagPage'))
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'))
 
 export default function App() {
   const dispatch = useDispatch()
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="tags/:tagId" element={<TagPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="books/new" element={<BookFormPage />} />
           <Route path="books/:id/edit" element={<BookFormPage />} />

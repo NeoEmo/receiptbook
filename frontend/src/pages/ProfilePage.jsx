@@ -3,9 +3,12 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { useUpdateMeMutation } from '../api/authApi'
 import { baseApi } from '../api/baseApi'
+import ConfirmDialog from '../components/ConfirmDialog'
 import FormField from '../components/FormField'
 import PasswordInput from '../components/PasswordInput'
+import ResendVerification from '../components/ResendVerification'
 import { endSession, selectUser, setNotice, setUser } from '../features/auth/authSlice'
+import { logoutEverywhere } from '../features/auth/thunks'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { getApiErrorMessage } from '../utils/errors'
 import { labelOf, roleLabels } from '../utils/labels'
@@ -26,12 +29,15 @@ export default function ProfilePage() {
   })
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [showLogoutAll, setShowLogoutAll] = useState(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   const change = (field) => (event) => {
     setValues((previous) => ({ ...previous, [field]: event.target.value }))
     setSuccess('')
   }
 
+  const passwordless = user?.hasPassword === false
   const emailChanged = values.email.trim() !== (user?.email ?? '')
   const passwordFilled = values.password !== ''
   const credentialsChanged = emailChanged || passwordFilled
@@ -43,8 +49,9 @@ export default function ProfilePage() {
 
     const body = {}
     const fullName = values.fullName.trim()
+    const fullNameChanged = fullName !== (user?.fullName ?? '')
 
-    if (fullName !== (user?.fullName ?? '')) {
+    if (fullNameChanged) {
       if (!fullName) {
         setError('Имя не может быть пустым')
         return
@@ -68,7 +75,7 @@ export default function ProfilePage() {
       body.password = values.password
     }
 
-    if (credentialsChanged && !values.currentPassword) {
+    if (credentialsChanged && !passwordless && !values.currentPassword) {
       setError('Чтобы изменить email или пароль, введите текущий пароль')
       return
     }
@@ -78,7 +85,7 @@ export default function ProfilePage() {
       return
     }
 
-    if (credentialsChanged) {
+    if (credentialsChanged && !passwordless) {
       body.currentPassword = values.currentPassword
     }
 
@@ -89,7 +96,13 @@ export default function ProfilePage() {
         // бэкенд отзывает все refresh-токены, поэтому нужен повторный вход
         dispatch(endSession())
         dispatch(baseApi.util.resetApiState())
-        dispatch(setNotice('Данные для входа изменены. Войдите заново.'))
+        dispatch(
+          setNotice(
+            emailChanged
+              ? 'Email изменён. Мы отправили письмо для подтверждения — войдите заново и подтвердите новый адрес.'
+              : 'Данные для входа изменены. Войдите заново.',
+          ),
+        )
         navigate('/login', { replace: true })
         return
       }
@@ -99,6 +112,18 @@ export default function ProfilePage() {
       setSuccess('Профиль обновлён')
     } catch (apiError) {
       setError(getApiErrorMessage(apiError))
+    }
+  }
+
+  const handleLogoutAll = async () => {
+    setIsLoggingOut(true)
+
+    try {
+      await dispatch(logoutEverywhere())
+      setShowLogoutAll(false)
+      navigate('/login', { replace: true })
+    } finally {
+      setIsLoggingOut(false)
     }
   }
 
@@ -112,6 +137,21 @@ export default function ProfilePage() {
             {user?.email ? ` · ${user.email}` : ''}
           </p>
 
+          {user?.emailVerified === false ? (
+            <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/40">
+              <p className="text-sm font-medium text-amber-900 dark:text-amber-200">
+                Email не подтверждён
+              </p>
+              <p className="mt-1 text-sm text-amber-800 dark:text-amber-300">
+                Подтвердите адрес, чтобы не потерять доступ к аккаунту.
+              </p>
+              <ResendVerification
+                email={user?.email ?? ''}
+                hint="Письмо придёт на этот адрес, если аккаунт существует."
+              />
+            </div>
+          ) : null}
+
           <form className="mt-5 space-y-4" onSubmit={handleSubmit} noValidate>
             <FormField label="Имя" htmlFor="profile-full-name" required>
               <input
@@ -124,7 +164,18 @@ export default function ProfilePage() {
               />
             </FormField>
 
-            <FormField label="Email" htmlFor="profile-email" required>
+            <FormField
+              label="Email"
+              htmlFor="profile-email"
+              required
+              hint={
+                emailChanged
+                  ? passwordless
+                    ? 'После смены придётся войти заново и подтвердить новый адрес.'
+                    : 'Потребуется текущий пароль; после смены придётся войти заново и подтвердить новый адрес.'
+                  : undefined
+              }
+            >
               <input
                 id="profile-email"
                 className="input"
@@ -136,9 +187,13 @@ export default function ProfilePage() {
             </FormField>
 
             <FormField
-              label="Новый пароль"
+              label={passwordless ? 'Пароль' : 'Новый пароль'}
               htmlFor="profile-password"
-              hint="Оставьте пустым, чтобы не менять. Минимум 8 символов."
+              hint={
+                passwordless
+                  ? 'Аккаунт создан через Google. Задайте пароль, чтобы входить по email.'
+                  : 'Оставьте пустым, чтобы не менять. Минимум 8 символов.'
+              }
             >
               <PasswordInput
                 id="profile-password"
@@ -148,7 +203,7 @@ export default function ProfilePage() {
               />
             </FormField>
 
-            {credentialsChanged ? (
+            {credentialsChanged && !passwordless ? (
               <FormField
                 label="Текущий пароль"
                 htmlFor="profile-current-password"
@@ -185,8 +240,35 @@ export default function ProfilePage() {
               {isLoading ? 'Сохраняем…' : 'Сохранить'}
             </button>
           </form>
+
+          <div className="mt-6 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Сессии</h2>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              Если вы входили на чужом устройстве, завершите все сессии. Текущая тоже закроется.
+            </p>
+            <button
+              type="button"
+              className="btn btn-secondary mt-3"
+              onClick={() => {
+                setShowLogoutAll(true)
+              }}
+            >
+              Выйти на всех устройствах
+            </button>
+          </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={showLogoutAll}
+        title="Выйти на всех устройствах?"
+        description="Все сессии, включая текущую, будут завершены. Чтобы продолжить, придётся войти заново."
+        confirmLabel="Выйти везде"
+        busyLabel="Выходим…"
+        isBusy={isLoggingOut}
+        onConfirm={handleLogoutAll}
+        onCancel={() => setShowLogoutAll(false)}
+      />
     </div>
   )
 }

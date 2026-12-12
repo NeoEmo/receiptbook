@@ -4,6 +4,7 @@ const STATUS_MESSAGES = {
   403: 'Недостаточно прав для этого действия',
   404: 'Не найдено или нет доступа',
   409: 'Конфликт данных: возможно, запись уже изменили',
+  429: 'Слишком много попыток. Попробуйте позже',
   500: 'Ошибка на сервере',
 }
 
@@ -20,6 +21,13 @@ const SERVER_MESSAGES = {
   'Invalid request data': 'Проверьте введённые данные',
   'Malformed request body': 'Не удалось прочитать данные запроса',
   'Refresh token is required': 'Сессия истекла, войдите заново',
+  'Email is not verified': 'Email не подтверждён. Проверьте почту и перейдите по ссылке из письма',
+  'Invalid or expired verification token':
+    'Ссылка подтверждения недействительна или устарела. Запросите новое письмо',
+  'Too many requests, try again later': 'Слишком много попыток. Попробуйте позже',
+  'Google login is not configured': 'Вход через Google не настроен',
+  'Invalid Google token': 'Google не подтвердил вход. Попробуйте ещё раз',
+  'Google email is not verified': 'Google не подтвердил email этого аккаунта',
 }
 
 // Правила для сообщений, которые сервер собирает динамически («X with id 5 not found»)
@@ -197,4 +205,17 @@ export function getApiErrorMessage(error, fallback = '') {
   }
 
   return fallback || 'Не удалось выполнить запрос'
+}
+
+/**
+ * Проверяет, что вход отклонён из-за неподтверждённого email.
+ * @param {object} error ошибка RTK Query
+ * @returns {boolean}
+ */
+export function isEmailNotVerified(error) {
+  return (
+    error?.status === 403 &&
+    typeof error?.data?.message === 'string' &&
+    /email is not verified/i.test(error.data.message)
+  )
 }

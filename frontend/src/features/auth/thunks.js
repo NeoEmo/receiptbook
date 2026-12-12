@@ -85,16 +85,14 @@ export const loginWithGoogle = (idToken) => async (dispatch) => {
   }
 }
 
-export const registerAndLogin = (values) => async (dispatch) => {
-  await dispatch(
+export const registerAccount = (values) => async (dispatch) => {
+  return dispatch(
     authApi.endpoints.register.initiate({
       fullName: values.fullName,
       email: values.email,
       password: values.password,
     }),
   ).unwrap()
-
-  return dispatch(loginWithCredentials({ email: values.email, password: values.password }))
 }
 
 export const logoutSession = () => async (dispatch) => {
@@ -107,4 +105,26 @@ export const logoutSession = () => async (dispatch) => {
   dispatch(endSession())
   dispatch(setNotice(null))
   dispatch(baseApi.util.resetApiState())
+}
+
+export const logoutEverywhere = () => async (dispatch) => {
+  let completed = true
+
+  try {
+    await dispatch(authApi.endpoints.logoutAll.initiate()).unwrap()
+  } catch {
+    // локальную сессию очищаем в любом случае, но честно сообщаем, если сервер не ответил
+    completed = false
+  }
+
+  dispatch(endSession())
+  dispatch(
+    setNotice(
+      completed
+        ? 'Вы вышли на всех устройствах'
+        : 'Вы вышли на этом устройстве, но завершить остальные сессии не удалось',
+    ),
+  )
+  dispatch(baseApi.util.resetApiState())
+  return completed
 }

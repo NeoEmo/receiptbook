@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getApiErrorMessage, getFieldErrors } from './errors'
+import { getApiErrorMessage, getFieldErrors, isEmailNotVerified } from './errors'
 
 describe('getApiErrorMessage', () => {
   it('возвращает пустую строку без ошибки', () => {
@@ -51,6 +51,46 @@ describe('getApiErrorMessage', () => {
     expect(getApiErrorMessage({ status: 400, data: { message: 'Something specific' } })).toBe(
       'Something specific',
     )
+  })
+
+  it('объясняет неподтверждённый email и лимиты', () => {
+    expect(
+      getApiErrorMessage({ status: 403, data: { message: 'Email is not verified' } }),
+    ).toContain('Email не подтверждён')
+
+    expect(
+      getApiErrorMessage({ status: 400, data: { message: 'Invalid or expired verification token' } }),
+    ).toContain('Ссылка подтверждения')
+
+    expect(
+      getApiErrorMessage({ status: 429, data: { message: 'Too many requests, try again later' } }),
+    ).toContain('Слишком много попыток')
+  })
+
+  it('переводит ошибки Google-входа', () => {
+    expect(
+      getApiErrorMessage({ status: 503, data: { message: 'Google login is not configured' } }),
+    ).toContain('не настроен')
+    expect(
+      getApiErrorMessage({ status: 401, data: { message: 'Invalid Google token' } }),
+    ).toContain('Google не подтвердил вход')
+  })
+})
+
+describe('isEmailNotVerified', () => {
+  it('узнаёт 403 про неподтверждённый email', () => {
+    expect(
+      isEmailNotVerified({ status: 403, data: { message: 'Email is not verified' } }),
+    ).toBe(true)
+    expect(
+      isEmailNotVerified({ status: 403, data: { message: 'Email is not verified yet' } }),
+    ).toBe(true)
+  })
+
+  it('не срабатывает на другие ошибки', () => {
+    expect(isEmailNotVerified({ status: 403, data: { message: 'Access denied' } })).toBe(false)
+    expect(isEmailNotVerified({ status: 401, data: { message: 'Email is not verified' } })).toBe(false)
+    expect(isEmailNotVerified(null)).toBe(false)
   })
 })
 

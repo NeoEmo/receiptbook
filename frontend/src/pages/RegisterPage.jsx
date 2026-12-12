@@ -4,10 +4,13 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import FormField from '../components/FormField'
 import GoogleSignInButton from '../components/GoogleSignInButton'
 import PasswordInput from '../components/PasswordInput'
+import ResendVerification from '../components/ResendVerification'
 import { selectAuthStatus } from '../features/auth/authSlice'
-import { loginWithGoogle, registerAndLogin } from '../features/auth/thunks'
+import { loginWithGoogle, registerAccount } from '../features/auth/thunks'
+import { useCountdown } from '../hooks/useCountdown'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { getApiErrorMessage } from '../utils/errors'
+import { getRetryAfterSeconds, isRateLimitError } from '../utils/rateLimit'
 
 const EMPTY_FORM = { fullName: '', email: '', password: '', confirmPassword: '' }
 
@@ -16,8 +19,10 @@ export default function RegisterPage() {
   const navigate = useNavigate()
   const status = useSelector(selectAuthStatus)
   const [values, setValues] = useState(EMPTY_FORM)
+  const [registeredEmail, setRegisteredEmail] = useState('')
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [seconds, setSeconds] = useCountdown()
 
   useDocumentTitle('Регистрация')
 
@@ -69,18 +74,60 @@ export default function RegisterPage() {
 
     try {
       await dispatch(
-        registerAndLogin({
+        registerAccount({
           fullName: values.fullName.trim(),
           email: values.email.trim(),
           password: values.password,
         }),
       )
-      navigate('/', { replace: true })
+      setRegisteredEmail(values.email.trim())
+      setValues(EMPTY_FORM)
     } catch (apiError) {
       setError(getApiErrorMessage(apiError))
+      if (isRateLimitError(apiError)) {
+        setSeconds(getRetryAfterSeconds(apiError))
+      }
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  if (registeredEmail) {
+    return (
+      <div className="mx-auto w-full max-w-md">
+        <div className="card">
+          <div className="card-body">
+            <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+              Проверьте почту
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+              Аккаунт создан. Мы отправили письмо на{' '}
+              <span className="font-medium text-slate-900 dark:text-slate-100">{registeredEmail}</span>.
+              Перейдите по ссылке из письма, чтобы подтвердить email, затем войдите.
+            </p>
+
+            <ResendVerification
+              email={registeredEmail}
+              hint="Письмо не пришло? Проверьте папку «Спам» или отправьте ещё раз."
+            />
+
+            {import.meta.env.DEV ? (
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                Локально письма видны в Mailpit:{' '}
+                <a href="http://localhost:8025" target="_blank" rel="noreferrer">
+                  localhost:8025
+                </a>
+                .
+              </p>
+            ) : null}
+
+            <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
+              Уже подтвердили? <Link to="/login">Войдите</Link>
+            </p>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -89,7 +136,7 @@ export default function RegisterPage() {
         <div className="card-body">
           <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Регистрация</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Аккаунт нужен, чтобы добавлять книги и рецепты.
+            Аккаунт нужен, чтобы добавлять книги и рецепты. После регистрации подтвердите email.
           </p>
 
           <form className="mt-5 space-y-4" onSubmit={handleSubmit} noValidate>
@@ -147,8 +194,16 @@ export default function RegisterPage() {
               </p>
             ) : null}
 
-            <button type="submit" className="btn btn-primary w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Создаём аккаунт…' : 'Зарегистрироваться'}
+            <button
+              type="submit"
+              className="btn btn-primary w-full"
+              disabled={isSubmitting || seconds > 0}
+            >
+              {seconds > 0
+                ? `Повторите через ${seconds} с`
+                : isSubmitting
+                  ? 'Создаём аккаунт…'
+                  : 'Зарегистрироваться'}
             </button>
           </form>
 
