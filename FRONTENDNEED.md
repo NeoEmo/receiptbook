@@ -30,8 +30,8 @@
 - `page` — с 1, `size` — до 100.
 - Ответ списка — `PageDTO`: `items`, `page`, `size`, `total`, `totalPages`.
 - `sort` — только из белого списка:
-  - книги: `title`, `createdAt`, `updatedAt`;
-  - рецепты: `title`, `createdAt`, `updatedAt`, `time`, `calories`.
+  - книги: `title`, `createdAt`, `updatedAt`, `rating`;
+  - рецепты: `title`, `createdAt`, `updatedAt`, `time`, `calories`, `rating`.
 - Невалидный `sort`/`page`/`size`/`id` даёт `400`, а не `500`.
 
 ### PATCH
@@ -51,14 +51,18 @@
   - `tags` — `[]`, если тегов нет;
   - `description` может отсутствовать в JSON;
   - `canEdit`, `canDelete`, `canManageCollaborators` — права текущего пользователя;
-  - `forkedFromId`, `forkedFromTitle` — только для форков.
+  - `forkedFromId`, `forkedFromTitle` — только для форков;
+  - `rating` — средний рейтинг `Double 0..5`, `reviewCount` — число отзывов;
+  - `favorite` — книга в избранном у текущего пользователя.
 - `RecipeDTO`:
   - `description`, `sources`, `portions`, `calories`, `category` могут отсутствовать;
   - `difficulty`/`cuisine` — `UNKNOWN`, если не указаны;
   - `tags`, `steps`, `ingredients` — `[]`, если пусто;
-  - `canEdit`, `canDelete` наследуются от книги.
+  - `canEdit`, `canDelete` наследуются от книги;
+  - `rating` — средний рейтинг `Double 0..5`, `reviewCount` — число отзывов;
+  - `favorite` — рецепт в избранном у текущего пользователя.
 - `UserDTO` содержит `hasPassword`: `false` для passwordless-аккаунта Google.
-- Не выводить поля, которых нет в API: иконки, рейтинг, комментарии.
+- Иконки пока не отдаются: `iconUrl` зарезервирован до Stage 6.
 
 ### Ошибки
 
@@ -237,6 +241,88 @@
   - `201` + `Location`.
 - `BookDTO` форка содержит `forkedFromId` и `forkedFromTitle`.
 - Владелец форка сразу может редактировать/удалять его и управлять со-авторами.
+
+### Отзывы и рейтинги
+
+Отзывы есть и у книг, и у рецептов. Оценивается и книга, и отдельный рецепт.
+
+- `GET /api/books/{id}/reviews?page=&size=` → `PageDTO<ReviewDTO>`.
+- `POST /api/books/{id}/reviews`:
+  ```json
+  { "rating": 4.5, "text": "Отличная книга" }
+  ```
+- `PATCH /api/book-reviews/{id}` — частичное обновление `rating`/`text`.
+- `DELETE /api/book-reviews/{id}`.
+- `GET /api/recipes/{id}/reviews?page=&size=` → `PageDTO<ReviewDTO>`.
+- `POST /api/recipes/{id}/reviews`.
+- `PATCH /api/recipe-reviews/{id}`.
+- `DELETE /api/recipe-reviews/{id}`.
+- `ReviewDTO`: `id`, `authorId`, `authorName`, `rating`, `text`, `createdAt`, `updatedAt`.
+
+Правила:
+
+- `rating` — `Double` от `0` до `5` с шагом `0.5`;
+- `0` допустим и означает «нет звёзд»;
+- `text` опционален, до 2000 символов;
+- один отзыв на пользователя и объект → повторный `409`;
+- автор книги/рецепта не может оценивать свой объект → `400`;
+- отзывы доступны только для публичных книг, иначе `404`;
+- автор отзыва может менять/удалять свой отзыв, админ — любой;
+- `rating` и `reviewCount` в `BookDTO`/`RecipeDTO` пересчитываются автоматически.
+
+Отображение звёзд на фронте:
+
+- 5 звёзд;
+- заливка дробная по `rating`, например `4.5` — четыре полные звезды и половина;
+- `0` — все звёзды пустые;
+- рядом показывать `reviewCount`;
+- средний рейтинг округляется на бэкенде до 2 знаков.
+
+### Избранное
+
+- `POST /api/books/{id}/favorite` — добавить книгу в избранное, `204`.
+- `DELETE /api/books/{id}/favorite` — убрать, `204`.
+- `POST /api/recipes/{id}/favorite`.
+- `DELETE /api/recipes/{id}/favorite`.
+- `GET /api/books?favorite=true` и `GET /api/recipes?favorite=true` — только избранное.
+- В `BookDTO`/`RecipeDTO` поле `favorite` показывает состояние для текущего пользователя.
+- Без авторизации `favorite=true` возвращает пустой список.
+
+### Комментарии к предложениям
+
+- `GET /api/proposals/{id}/comments?page=&size=` → `PageDTO<ProposalCommentDTO>`.
+- `POST /api/proposals/{id}/comments`:
+  ```json
+  { "text": "Почему меняем название?", "replyToCommentId": 12 }
+  ```
+  - `replyToCommentId` опционален;
+  - отвечать можно только на комментарий этого же предложения, иначе `403`.
+- `DELETE /api/comments/{id}` — автор или админ.
+- `ProposalCommentDTO`:
+  - `id`, `proposalId`, `authorId`, `authorName`, `text`, `createdAt`;
+  - `replyToCommentId`, `replyToAuthorName`, `replyToTextPreview`.
+- Список плоский; ответы показывать через `@Имя` и превью родительского текста.
+- Комментировать могут владелец книги, админ, `WRITE`-со-автор и автор предложения.
+
+### Уведомления
+
+Только in-app, без email.
+
+- `GET /api/notifications?page=&size=` → `PageDTO<NotificationDTO>`.
+- `GET /api/notifications/unread-count` → `{ "count": 3 }`.
+- `POST /api/notifications/{id}/read` → `NotificationDTO` с `readAt`.
+- `POST /api/notifications/read-all` → `204`.
+- `NotificationDTO`: `id`, `type`, `payload`, `createdAt`, `readAt`.
+- `type`: `PROPOSAL_CREATED`, `PROPOSAL_ACCEPTED`, `PROPOSAL_REJECTED`,
+  `COLLABORATOR_ADDED`.
+- `payload` — готовый текст для показа.
+
+### Поиск
+
+- `q` разбивается по пробелам; каждое слово должно встретиться в названии или описании.
+- Несколько слов работают как `AND`.
+- Поиск одинаково работает на H2 и PostgreSQL.
+- Полнотекстовый поиск — будущий этап.
 
 ### Админ-панель
 

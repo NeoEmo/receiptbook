@@ -42,6 +42,13 @@ Recipe 1 ─── 0..* RecipeIngredient * ─── 1 Ingredient
 Book * ─── * User через book_collaborators (collaborators)
 Recipe 1 ─── 0..* Proposal * ─── 1 User (proposer)
 Book 1 ─── 0..* Book (forked_from, self-reference)
+Book 1 ─── 0..* BookReview * ─── 1 User (author)
+Recipe 1 ─── 0..* RecipeReview * ─── 1 User (author)
+User 1 ─── 0..* BookFavorite * ─── 1 Book
+User 1 ─── 0..* RecipeFavorite * ─── 1 Recipe
+Proposal 1 ─── 0..* ProposalComment * ─── 1 User (author)
+ProposalComment 1 ─── 0..* ProposalComment (reply_to, self-reference)
+User 1 ─── 0..* Notification
 ```
 
 ### Сущности
@@ -77,6 +84,7 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - `iconUrl` зарезервирован на будущее и пока не используется в DTO.
 - `forkedFrom`, `forkedFromTitle`, `forkedAt` — атрибуция форка; FK с `ON DELETE SET NULL`.
 - `createdById`, `updatedById` — аудит авторства.
+- `rating`, `reviewCount` — агрегаты отзывов, пересчитываются сервисом.
 - Со-авторы — `BookCollaborator` с набором `BookPermission`.
 
 #### `Recipe`
@@ -92,7 +100,8 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - `book` — обязателен (`optional = false`, `nullable = false`).
 - `steps` и `recipeIngredients` — каскадное сохранение и `orphanRemoval`.
 - `@Version` — оптимистичная блокировка.
-- `rating` и `iconUrl` зарезервированы на будущее.
+- `rating` — средний рейтинг `0..5`; `reviewCount` — число отзывов.
+- `iconUrl` зарезервирован на будущее.
 - `createdById`, `updatedById` — аудит авторства.
 
 #### `Category`
@@ -146,6 +155,36 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - Хранит SHA-256 хеш, `expiresAt`, `usedAt`, `createdAt`.
 - При повторной отправке старые неиспользованные токены удаляются.
 
+#### `BookReview`, `RecipeReview`
+
+- Отзыв пользователя на книгу или рецепт.
+- `rating` — `Double 0..5` с шагом `0.5`; `0` допустим.
+- `text` — необязательный, до 2000 символов.
+- Уникальная пара `(book_id, author_id)` / `(recipe_id, author_id)`.
+- Автор объекта не может оставить отзыв на свой объект.
+- `createdAt`, `updatedAt`.
+- После create/update/delete пересчитываются `rating` и `reviewCount` объекта.
+
+#### `BookFavorite`, `RecipeFavorite`
+
+- Избранное пользователя: `user`, `book`/`recipe`, `createdAt`.
+- Уникальная пара `(user_id, book_id)` / `(user_id, recipe_id)`.
+- `favorite=true` в списках фильтрует по этим таблицам.
+
+#### `ProposalComment`
+
+- Комментарий к предложению: `proposal`, `author`, `text`, `createdAt`.
+- `replyTo` — nullable self-reference на комментарий того же предложения.
+- При удалении родителя `reply_to_comment_id` становится `null` (`ON DELETE SET NULL`).
+- Список плоский; ответ отображается через `replyToAuthorName` и превью текста.
+
+#### `Notification`
+
+- In-app уведомление: `user`, `type`, `payload`, `createdAt`, `readAt`.
+- `type`: `PROPOSAL_CREATED`, `PROPOSAL_ACCEPTED`, `PROPOSAL_REJECTED`, `COLLABORATOR_ADDED`.
+- `payload` — готовый текст для показа.
+- `readAt = null` означает непрочитанное.
+
 ## DTO
 
 Используется единая схема:
@@ -159,9 +198,11 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - `PageDTO<T>` — страница.
 
 Основные DTO: `UserDTO`, `BookDTO`, `RecipeDTO`, `CategoryDTO`, `TagDTO`, `IngredientDTO`,
-`StepDTO`, `RecipeIngredientDTO` и их Create/Patch-варианты.
+`StepDTO`, `RecipeIngredientDTO`, `ReviewDTO`, `ProposalCommentDTO`, `NotificationDTO`
+и их Create/Patch-варианты.
 `BookDTO`/`RecipeDTO` используют `@JsonInclude(NON_NULL)`: необязательные поля
 с `null` не попадают в ответ, пустые коллекции остаются `[]`.
+`BookDTO`/`RecipeDTO` также содержат `rating`, `reviewCount` и `favorite`.
 
 ## Сервисы
 
@@ -173,6 +214,10 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - `AdminUserService` — админский список, роли, блокировки и сброс пароля.
 - `BookCollaboratorService` — управление со-авторами по email и их правами.
 - `ProposalService` — предложения изменений, принятие/отклонение/отзыв, проверка версии.
+- `ProposalCommentService` — плоские комментарии и ответы внутри предложения.
+- `ReviewService` — отзывы книг и рецептов, агрегаты рейтинга.
+- `FavoriteService` — избранные книги и рецепты, флаги `favorite` в списках.
+- `NotificationService` — in-app уведомления и события предложений/со-авторов.
 - `BookService` — CRUD, пагинация, фильтры, видимость, пакетный `recipeCount`, форки.
 - `RecipeService` — CRUD, вложенные шаги/ингредиенты, проверки категории/тегов/ингредиентов, флаги прав.
 - `CategoryService` — только чтение.
@@ -202,12 +247,15 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
   - со-автор — по набору `READ`/`WRITE`/`DELETE`;
   - `WRITE`/`DELETE` неявно дают `READ`;
   - управление со-авторами — только владелец/админ.
-- `BookSpecification`/`RecipeSpecification` включают приватные книги, где пользователь со-автор.
+- `BookSpecification`/`RecipeSpecification` включают приватные книги, где пользователь со-автор;
+  поиск по нескольким словам работает через `AND`; фильтр `favorite` использует подзапрос.
 - `BookDTO`/`RecipeDTO` содержат `canEdit`/`canDelete`; `BookDTO` — `canManageCollaborators`.
 - Админ-маршруты `/api/admin/**` проверяют роль по актуальной записи пользователя.
 - Блокировка: `UserDetails.isEnabled()` и `CurrentUser` не пропускают заблокированного.
 - Аудит: `@CreatedBy`/`@LastModifiedBy` + `AuditorAware<Long>`.
 - Email-подтверждение: неподтверждённый пользователь не входит; токены одноразовые.
+- Отзывы: только для публичных книг, автор объекта не оценивает свой объект.
+- Уведомления создаются в той же транзакции, что и основное событие.
 
 ## Ошибки
 
@@ -241,10 +289,12 @@ Book 1 ─── 0..* Book (forked_from, self-reference)
 - `Stage3IntegrationTest` — со-авторы, права, предложения, конфликты и форки.
 - `AdminIntegrationTest` — админка, роли, блокировки, категории, logout-all, сброс пароля и аудит.
 - `EmailVerificationIntegrationTest` — подтверждение email с мок-отправкой письма.
+- `Stage5IntegrationTest` — отзывы, избранное, комментарии, уведомления и multi-word поиск.
 - `ReceiptBookApplicationTests` — проверка контекста в профиле `test`.
 - `MigrationParityTest` — одинаковый набор версий миграций для H2 и PostgreSQL.
 
 ## Известные долги
 
 - Названия тегов приватных книг видны в публичном поиске (принято как ограничение).
-- Уведомления о предложениях и со-авторах не реализованы.
+- Полнотекстовый поиск не реализован: используется multi-word `LIKE`.
+- Иконки и загрузка файлов — Stage 6.

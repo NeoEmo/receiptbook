@@ -326,7 +326,7 @@ cd dist
 | POST | `/api/tags` | авторизованный |
 | GET | `/api/ingredients?q=&limit=` | все |
 | POST | `/api/ingredients` | авторизованный |
-| GET | `/api/books?page=&size=&sort=&q=&authorId=&tagId=` | все с учётом видимости |
+| GET | `/api/books?page=&size=&sort=&q=&authorId=&tagId=&favorite=` | все с учётом видимости |
 | GET | `/api/books/{id}` | все с учётом видимости |
 | POST | `/api/books` | авторизованный |
 | PATCH | `/api/books/{id}` | владелец, админ или `WRITE`-со-автор |
@@ -336,17 +336,31 @@ cd dist
 | PATCH | `/api/books/{id}/collaborators/{collaboratorId}` | владелец или админ |
 | DELETE | `/api/books/{id}/collaborators/{collaboratorId}` | владелец или админ |
 | POST | `/api/books/{id}/fork` | авторизованный, публичная книга |
-| GET | `/api/recipes?page=&size=&sort=&q=&bookId=&categoryId=&tagId=&difficulty=&cuisine=&authorId=` | все с учётом видимости |
+| POST/DELETE | `/api/books/{id}/favorite` | авторизованный с доступом к книге |
+| GET | `/api/books/{id}/reviews?page=&size=` | все, публичная книга |
+| POST | `/api/books/{id}/reviews` | авторизованный, не автор книги |
+| PATCH/DELETE | `/api/book-reviews/{id}` | автор отзыва или админ |
+| GET | `/api/recipes?page=&size=&sort=&q=&bookId=&categoryId=&tagId=&difficulty=&cuisine=&authorId=&favorite=` | все с учётом видимости |
 | GET | `/api/recipes/{id}` | все с учётом видимости |
 | POST | `/api/recipes` | авторизованный + доступ к книге |
 | PATCH | `/api/recipes/{id}` | владелец, админ или `WRITE`-со-автор |
 | DELETE | `/api/recipes/{id}` | владелец, админ или `DELETE`-со-автор |
+| POST/DELETE | `/api/recipes/{id}/favorite` | авторизованный с доступом к книге |
+| GET | `/api/recipes/{id}/reviews?page=&size=` | все, публичная книга |
+| POST | `/api/recipes/{id}/reviews` | авторизованный, не автор рецепта |
+| PATCH/DELETE | `/api/recipe-reviews/{id}` | автор отзыва или админ |
 | POST | `/api/recipes/{id}/proposals` | авторизованный, публичная книга |
 | GET | `/api/recipes/{id}/proposals` | владелец/`WRITE` или автор предложений |
 | GET | `/api/proposals/{id}` | владелец/`WRITE` или автор предложения |
 | POST | `/api/proposals/{id}/accept` | владелец/`WRITE` |
 | POST | `/api/proposals/{id}/reject` | владелец/`WRITE` |
 | POST | `/api/proposals/{id}/withdraw` | автор предложения |
+| GET/POST | `/api/proposals/{id}/comments` | участники предложения |
+| DELETE | `/api/comments/{id}` | автор комментария или админ |
+| GET | `/api/notifications?page=&size=` | авторизованный |
+| GET | `/api/notifications/unread-count` | авторизованный |
+| POST | `/api/notifications/{id}/read` | авторизованный |
+| POST | `/api/notifications/read-all` | авторизованный |
 
 Списки возвращаются в `PageDTO`: `items`, `page`, `size`, `total`, `totalPages`.
 
@@ -359,6 +373,16 @@ cd dist
   `accept`, при устаревшей версии — `409` и статус `CONFLICTED`.
 - Форк создаёт независимую приватную книгу текущего пользователя с атрибуцией
   `forkedFromId` / `forkedFromTitle`.
+
+## Отзывы, избранное и уведомления
+
+- Отзывы есть у книг и рецептов: оценка `Double 0..5` с шагом `0.5`, `0` допустим.
+- Один отзыв на пользователя и объект; автор не оценивает свой объект.
+- `BookDTO`/`RecipeDTO` содержат `rating`, `reviewCount` и `favorite`.
+- Избранное: книги и рецепты, фильтр `?favorite=true`.
+- Комментарии к предложениям плоские, с ответом через `replyToCommentId`.
+- In-app уведомления: новое предложение, решение по предложению, добавление со-автора.
+- Поиск по `q` требует все слова из запроса.
 
 ## Swagger
 
