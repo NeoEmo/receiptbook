@@ -42,7 +42,7 @@
 - книга содержит рецепты с шагами и ингредиентами;
 - есть общие справочники категорий, тегов и ингредиентов;
 - книги бывают приватными и публичными;
-- в будущем — со-авторы, предложения изменений и форки книг.
+- со-авторы, предложения изменений и форки книг реализованы.
 
 ## 2. Текущее состояние
 
@@ -50,26 +50,26 @@
 
 ### 2.1. Уже реализовано
 
-- ✅ Модель данных: `User`, `Book`, `Recipe`, `Category`, `Tag`, `Ingredient`, `Step`, `RecipeIngredient`.
+- ✅ Модель данных: `User`, `UserIdentity`, `Book`, `Recipe`, `Category`, `Tag`, `Ingredient`, `Step`, `RecipeIngredient`, `BookCollaborator`, `Proposal`, `ProposalComment`, `BookReview`, `RecipeReview`, `BookFavorite`, `RecipeFavorite`, `Notification`, `RefreshToken`, `EmailVerificationToken`.
 - ✅ `User`: `passwordDigest`, `role`, реализация `UserDetails`, уникальный email.
 - ✅ `Book`: `visibility`, `@Version`, уникальные ограничения у справочников.
 - ✅ `Recipe`: `@Version`, обязательная книга.
-- ✅ DTO-слой: 23 DTO, схема именования `%Model%DTO`, `%Model%CreateDTO`, `%Model%PatchDTO`, `%Model%ParamsDTO`, `%Model%AuthDTO`, плюс `PageDTO` и `TokenDTO`.
+- ✅ DTO-слой по согласованной схеме: `%Model%DTO`, `%Model%CreateDTO`, `%Model%PatchDTO`, `%Model%ParamsDTO`, `%Model%AuthDTO`, плюс `PageDTO` и `TokenDTO`.
 - ✅ JavaDoc у моделей; DTO без JavaDoc.
 - ✅ MapStruct-мапперы: простые интерфейсы, сложные абстрактные классы (`BookMapper`, `RecipeMapper`).
 - ✅ Репозитории с `JpaSpecificationExecutor` и поисковыми методами.
-- ✅ Сервисы: `UserService`, `BookService`, `RecipeService`, `CategoryService`, `TagService`, `IngredientService`.
+- ✅ Сервисы: `UserService`, `BookService`, `RecipeService`, `CategoryService`, `TagService`, `IngredientService`, `BookCollaboratorService`, `ProposalService`, `ProposalCommentService`, `ReviewService`, `FavoriteService`, `NotificationService`, `AdminUserService`, `EmailVerificationService`, `GoogleAuthService`, `RefreshTokenService`, `ExportImportService`, `FileStorageService`, `RateLimitService`, `MailDeliveryService`.
 - ✅ Права доступа: владелец/админ, приватные/публичные книги.
 - ✅ Спецификации `BookSpecification`, `RecipeSpecification`.
 - ✅ Пагинация, сортировка по белому списку, `PageableUtils`.
 - ✅ Обработка ошибок: 400/401/403/404/409/500, optimistic lock.
 - ✅ JWT RS256, BCrypt, роли `USER`/`ADMIN`, `CurrentUser`, `SecurityConfig`.
-- ✅ Контроллеры: auth, users, categories, tags, ingredients, books, recipes.
+- ✅ Контроллеры: auth, users, categories, tags, ingredients, books, recipes, collaborators, proposals, comments, reviews, notifications, admin, files, public config.
 - ✅ Профили `local` (H2 file), `test` (H2 mem), `web` (PostgreSQL).
 - ✅ Gradle-задача `generateJwtKeys`, `.secrets/` в `.gitignore`.
 - ✅ Инициализатор категорий.
 - ✅ README с запуском, эндпоинтами и примерами.
-- ✅ Интеграционный тест `ApiIntegrationTest` на H2.
+- ✅ Интеграционные тесты API на H2 и PostgreSQL (Testcontainers).
 - ✅ Spotless применяется и проходит.
 
 ### 2.2. Известные долги и пробелы
@@ -97,7 +97,7 @@
   - `description` и `steps` — необязательны (гибкость: можно писать шаги в `description`);
   - `portions`/`calories` — `Integer`;
   - `difficulty`/`cuisine` — `UNKNOWN` по умолчанию; `category` — nullable, `null` = «Не указано».
-- 🟡 **Email-стратегия**: нормализация в коде есть, обычный unique-индекс есть; DB-level case-insensitive index не нужен.
+- ✅ **Email-стратегия**: нормализация в коде есть, обычный unique-индекс есть; DB-level case-insensitive index не нужен.
 - ✅ **`Category` — решено оставить сущностью**; админ-CRUD категорий — этап 4. Enum отклонён для текущего roadmap.
 - ⬜ **Capability-интерфейсы** — идея на будущее, не реализовывать сейчас.
 
@@ -122,7 +122,7 @@
   - права: владелец, со-автор, админ, предложения изменений.
 - Глобальные роли: `USER`, `ADMIN`; гость — отсутствие аутентификации.
 - `Автор` и `Со-автор` — контекстные отношения к книге, а не глобальные роли.
-- Со-автор в будущем — запись `BookCollaborator` с набором прав `READ/WRITE/DELETE`.
+- Со-автор — запись `BookCollaborator` с набором прав `READ/WRITE/DELETE`.
 - `@Version` на `Book` и `Recipe` для оптимистичной блокировки.
 - Категории — справочник только для чтения; теги и ингредиенты — чтение + создание.
 
@@ -148,13 +148,13 @@
 ### 3.4. Безопасность
 
 - JWT stateless, RS256.
-- Access-токен на 1 час в прототипе.
+- Access-токен на 15 минут.
 - Пароли — BCrypt, поле `passwordDigest`.
 - Роли в токене в claim `roles`, `ROLE_`-префикс.
-- `CurrentUser` достаёт пользователя из `SecurityContext` по `sub`; целевое состояние — `sub = user.id` (сейчас email, это долг).
+- `CurrentUser` достаёт пользователя из `SecurityContext` по `sub = user.id`.
 - Приватная чужая книга отвечает `404`, чтобы не раскрывать существование.
 - Публичная чужая книга: чтение разрешено, запись/удаление — `403`.
-- Refresh-токены, отзыв сессий, logout-all — отдельный этап.
+- Refresh-токены, отзыв сессий и logout-all реализованы в Stage 2.5.
 
 ### 3.5. База данных и окружения
 
@@ -273,7 +273,7 @@
   - ✅ `GET /api/tags/{id}` — добавлен;
   - ✅ 400 вместо 500 на невалидные `sort`/`page`/`id`;
   - ✅ `currentPassword` — добавлен; фронт может включать смену email/пароля;
-  - ⬜ refresh-токены — Stage 4, фронт пока хранит access-токен в памяти.
+  - ✅ refresh-токены — Stage 2.5.
 - `FRONTENDNEED.md` — обратный контракт: что бэкенд ожидает от фронта.
 
 ## 4. Этапы разработки
@@ -317,7 +317,7 @@
 
 **1.2. DTO**
 
-- ✅ 23 DTO по согласованной схеме.
+- ✅ DTO по согласованной схеме.
 - ✅ `PageDTO`, `TokenDTO`.
 - ✅ DTO без JavaDoc.
 - ✅ Необязательные поля Book/Recipe, `Integer` для `portions`/`calories`, `@JsonInclude(NON_NULL)`.
@@ -337,7 +337,7 @@
 - ✅ `countByBookId`.
 - ✅ `BookSpecification`, `RecipeSpecification`.
 - ✅ JavaDoc к спецификациям и `PageableUtils`.
-- 🟡 Оптимизация `recipeCount` (N+1) — перенесено в этап 2.
+- ✅ Оптимизация `recipeCount`: пакетный подсчёт.
 
 **1.5. Сервисы**
 
@@ -353,7 +353,7 @@
 - ✅ `UserDetails`, `CustomUserDetailsService`.
 - ✅ `SecurityConfig`, `CurrentUser`.
 - ✅ Роли и claim `roles`.
-- ⬜ Refresh-токены (отдельный этап).
+- ✅ Refresh-токены (Stage 2.5).
 
 **1.7. Контроллеры**
 
@@ -400,7 +400,7 @@
 - ✅ 400 для `MethodArgumentTypeMismatchException`, `BindException`, `HandlerMethodValidationException`.
 - ✅ Единая строгая политика `tagIds` (404) для Book и Recipe.
 - ✅ `currentPassword` для смены email/пароля.
-- ✅ `@ActiveProfiles("test")` для `ReceiptBookApplicationTests`; Testcontainers — отдельный тег/профиль.
+- ✅ `@ActiveProfiles("test")` для `ReceiptBookApplicationTests`; Testcontainers настроен.
 - ✅ 401 для неаутентифицированных, 403 — для запрета.
 - ✅ Явная валидация `visibility` в PATCH.
 - ✅ Переименовать корневой пакет в Java-стиль.
@@ -410,7 +410,7 @@
   - ✅ профили `local`/`test`: H2 + `ddl-auto: validate`;
   - ✅ профиль `web`: PostgreSQL + `ddl-auto: validate`;
   - ✅ `MigrationParityTest` следит за совпадением версий;
-  - 🟡 автоматическая проверка PostgreSQL-миграций — позже через Testcontainers.
+  - ✅ автоматическая проверка PostgreSQL-миграций через Testcontainers.
 - ✅ Обновить `docs/model-relations.md` и README.
 
 **Приоритет P1:**
@@ -490,7 +490,7 @@
   - ✅ passwordless-аккаунты и `hasPassword` в `UserDTO`;
   - ✅ проверка Google ID token через JWKS;
   - ✅ тесты с мок-декодером.
-- ✅ Скрытие тегов приватных книг — принято как известное ограничение, не блокирует этап.
+- ✅ Скрытие тегов приватных книг реализовано в Stage 6.5.
 
 **Критерии готовности:**
 
@@ -516,8 +516,8 @@
   подставляет точное совпадение, иначе строка подсвечивается с понятным сообщением.
 - ✅ Фронт: поддержаны дроби (`1/2`, `1\2`, `1⁄2`, `1 1/2`) наравне с `0,5` и `0.5`; есть тесты.
 - ✅ Фронт: двухшаговый PATCH ингредиентов убран — бэкенд обновляет их на месте, форма шлёт один запрос.
-- 🟡 Фронт: `canEdit`/`canDelete` из DTO используются для кнопок и проверок; `canManageCollaborators`
-  читается хелпером, UI управления со-авторами появится вместе с этапом 5.
+- ✅ Фронт: `canEdit`/`canDelete` из DTO используются для кнопок и проверок; `canManageCollaborators`
+  читается хелпером; UI управления со-авторами реализован.
 
 **Критерии готовности:**
 
@@ -630,7 +630,7 @@
   - ✅ ответы только внутри одного предложения;
   - ✅ удаление автором и админом.
 - ✅ Избранное: книги и рецепты, `favorite` в DTO, фильтр `?favorite=true`.
-- ✅ Иконки книг и рецептов, загрузка файлов — Stage 6.
+- ✅ Иконки книг и рецептов, загрузка файлов — реализованы в Stage 6.
 - ✅ In-app уведомления:
   - ✅ новое предложение владельцу и `WRITE`-со-авторам;
   - ✅ принятие/отклонение автору предложения;
@@ -675,9 +675,9 @@
 
 - ✅ Локальное хранение в `APP_STORAGE_DIR`, в Docker — volume.
 - ✅ `POST/DELETE /api/books/{id}/icon`, `POST/DELETE /api/recipes/{id}/icon`.
-- ✅ `GET /api/books/{id}/icon`, `GET /api/recipes/{id}/icon` с проверкой доступа.
+- ✅ `GET /api/books/{id}/icon`, `GET /api/recipes/{id}/icon` — старые endpoint’ы с проверкой доступа; основной `iconUrl` — публичный `/api/files/{uuid}`.
 - ✅ PNG/JPEG/WebP, до 5 МБ, проверка магических байтов; для PNG/JPEG — ещё и размеров.
-- ✅ Имена файлов на основе id, старая иконка удаляется.
+- ✅ Случайное имя файла (`UUID + расширение`), старая иконка удаляется.
 - ✅ `iconUrl` в `BookDTO`/`RecipeDTO`.
 - ✅ Тесты загрузки, замены, удаления и прав.
 
@@ -712,7 +712,7 @@
 - ✅ Новый пользователь может запустить локальную версию по README.
 - ✅ Веб-версия поднимается из контейнеров с PostgreSQL.
 - ✅ Обновление версии не ломает существующую БД.
-- ✅ Иконки загружаются безопасно и не доступны без прав.
+- ✅ Иконки загружаются безопасно; основной URL публичный, старые endpoint’ы с проверкой доступа.
 - ✅ Экспорт/импорт переносит личные данные между установками.
 - ✅ Rate limiting защищает auth-эндпоинты.
 
@@ -789,7 +789,7 @@
 **Критерии готовности:**
 
 - ✅ Прямые ссылки на новые SPA-маршруты работают в собранном приложении.
-- ✅ Письмо уходит на реальную почту и дублируется в Mailpit.
+- ✅ При включённом подтверждении и настроенном SMTP письмо уходит на реальную почту и дублируется в Mailpit.
 - ✅ Фронт получает deep-link для уведомлений.
 - ✅ Свои отзывы и ингредиенты доступны без лишних запросов.
 - ✅ Шрифт книги/рецепта хранится на сервере.
@@ -924,7 +924,7 @@
 
 ### Открытые вопросы
 
-- Формат payload предложения: JSON `RecipePatchDTO` или снимок рецепта.
+- ✅ Формат payload предложения: JSON `RecipePatchDTO`.
 - Нужен ли `UNLISTED`-режим видимости.
 - ✅ Как создавать первого админа: env для `web`, дефолт для `local`.
 - ✅ Комментарии к предложениям реализованы в Stage 5.
@@ -936,20 +936,19 @@
 
 1. Начать Stage 7: ИИ-импорт рецептов по скриншоту отдельной веткой.
 2. Поддерживать Google-вход: `GOOGLE_CLIENT_ID` и Authorized JavaScript origins.
-3. Проверить Docker-сборку с обновлённым jar и Mailpit.
-4. Опционально: скрытие тегов приватных книг в публичном поиске.
+3. После push проверить запуск GitHub Actions.
 
 ## 8. Критерии готовности проекта в целом
 
 - Локальная версия запускается по README без ручной настройки БД.
-- Веб-версия разворачивается через контейнеры/хостинг.
+- Веб-версия поднимается из контейнеров; реальный хостинг — после деплоя.
 - Аутентификация и роли работают.
 - Книги и рецепты создаются, редактируются, удаляются.
 - Приватность и права соблюдаются.
 - Со-авторы, предложения и форки работают.
 - Иконки, личный экспорт/импорт и rate limiting работают.
-- CI прогоняет тесты и сборку.
+- CI workflow добавлен, локально `make ci` зелёный; удалённый запуск — после push.
 - Миграции БД воспроизводимы.
 - Тесты зелёные.
 - Секреты не попадают в репозиторий.
-- Документация соответствует коду.
+- Backend-документация соответствует коду; `FRONTPLAN.md` обновляется фронтенд-агентом.

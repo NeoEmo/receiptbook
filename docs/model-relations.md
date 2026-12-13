@@ -139,7 +139,7 @@ User 1 ─── 0..* Notification
 
 - Предложение изменений рецепта: `targetRecipe`, `proposer`, `decidedBy`.
 - `baseVersion` — версия рецепта на момент создания.
-- `payload` — JSON `RecipePatchDTO` в `VARCHAR(100000)`.
+- `payload` — JSON `RecipePatchDTO` в `VARCHAR(100000)`; при отдаче absent-поля не сериализуются, явный `null` означает очистку.
 - `status`: `PENDING`, `ACCEPTED`, `REJECTED`, `CONFLICTED`, `WITHDRAWN`.
 - `comment`, `createdAt`, `decidedAt`.
 - Принятие проверяет `baseVersion` и права `WRITE`.
@@ -265,8 +265,8 @@ User 1 ─── 0..* Notification
 - В `local` подтверждение email выключено по умолчанию; включается `APP_AUTH_EMAIL_VERIFICATION_ENABLED=true`.
 - Отзывы: только для публичных книг, автор объекта не оценивает свой объект.
 - Уведомления создаются в той же транзакции, что и основное событие.
-- Иконки: PNG/JPEG/WebP до 5 МБ, проверка магических байтов, отдача с проверкой доступа.
-- Иконки теперь отдаются публично по случайному `/api/files/{uuid}`, старые URL сохранены.
+- Иконки: PNG/JPEG/WebP до 5 МБ, проверка магических байтов.
+- Основной `iconUrl` — публичный `/api/files/{uuid}`; старые `/api/books/{id}/icon` и `/api/recipes/{id}/icon` сохранены с проверкой доступа.
 - Rate limiting: in-memory, `429` + `Retry-After`, без раскрытия существования email.
 - Личный экспорт не содержит паролей и хешей.
 - Письма: основной SMTP + опциональная копия в Mailpit, `GET /api/config/public`.
@@ -290,7 +290,7 @@ User 1 ─── 0..* Notification
 - JWT-ключи — `.secrets/`, генерируются `generateJwtKeys`.
 - Flyway подключён: отдельные наборы миграций для H2 и PostgreSQL, `ddl-auto: validate`.
 - PostgreSQL-миграции проверяются Testcontainers (`postgres:17-alpine`).
-- Почта: local — Mailpit (`localhost:1025`), web — SMTP из env.
+- Почта: local — Mailpit (`localhost:1025`), web — SMTP из env; в local подтверждение email выключено по умолчанию.
 
 ## Тесты
 
