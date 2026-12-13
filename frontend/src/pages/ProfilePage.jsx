@@ -1,9 +1,10 @@
 ﻿import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useUpdateMeMutation } from '../api/authApi'
 import { baseApi } from '../api/baseApi'
 import ConfirmDialog from '../components/ConfirmDialog'
+import DataSection from '../components/DataSection'
 import FormField from '../components/FormField'
 import PasswordInput from '../components/PasswordInput'
 import ResendVerification from '../components/ResendVerification'
@@ -256,6 +257,24 @@ export default function ProfilePage() {
               Выйти на всех устройствах
             </button>
           </div>
+
+          <DataSection />
+
+          {user?.role === 'ADMIN' ? (
+            <div className="mt-6 border-t border-slate-200 pt-4 dark:border-slate-800">              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Админка</h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                Управление пользователями и категориями рецептов.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link to="/admin/users" className="btn btn-secondary">
+                  Пользователи
+                </Link>
+                <Link to="/admin/categories" className="btn btn-secondary">
+                  Категории
+                </Link>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
