@@ -186,21 +186,13 @@ API:
 Пользователь без пароля (`hasPassword = false`) может задать пароль через
 `PATCH /api/users/me` без `currentPassword`.
 
-### Подтверждение email и Mailpit
+### Подтверждение email, SMTP и Mailpit
 
 При регистрации пользователь получает письмо со ссылкой `/verify-email?token=...`.
 До подтверждения вход отвечает `403`.
 
-Локально письма ловит Mailpit:
-
-```bash
-docker compose up mailpit
-```
-
-- SMTP: `localhost:1025`
-- UI: `http://localhost:8025`
-
-Для `web` задайте:
+Письмо отправляется через основной SMTP из `SPRING_MAIL_*`. Если включён Mailpit,
+копия письма дополнительно уходит туда — удобно смотреть локально.
 
 ```text
 SPRING_MAIL_HOST
@@ -209,8 +201,36 @@ SPRING_MAIL_USERNAME
 SPRING_MAIL_PASSWORD
 SPRING_MAIL_AUTH
 SPRING_MAIL_STARTTLS
-APP_BASE_URL
+SPRING_MAIL_SSL_ENABLE
 APP_MAIL_FROM
+APP_BASE_URL
+```
+
+Mailpit:
+
+```text
+APP_MAIL_MAILPIT_ENABLED=true
+APP_MAIL_MAILPIT_HOST=mailpit
+APP_MAIL_MAILPIT_PORT=1025
+APP_MAILPIT_PUBLIC_URL=http://localhost:8025
+APP_MAIL_DUPLICATE_TO_MAILPIT=true
+APP_MAIL_FALLBACK_TO_MAILPIT=true
+```
+
+- SMTP Mailpit: `localhost:1025`
+- UI Mailpit: `http://localhost:8025`
+- `GET /api/config/public` отдаёт `{ "mailpitUrl": "..." }`, чтобы фронт показал подсказку.
+- Если основной SMTP недоступен, письмо может уйти только в Mailpit — для local это удобно,
+  для production `APP_MAIL_FALLBACK_TO_MAILPIT=false`.
+
+Для Яндекса обычно:
+
+```text
+SPRING_MAIL_HOST=smtp.yandex.ru
+SPRING_MAIL_PORT=465
+SPRING_MAIL_AUTH=true
+SPRING_MAIL_STARTTLS=false
+SPRING_MAIL_SSL_ENABLE=true
 ```
 
 В `local` первый зарегистрированный пользователь становится администратором;
@@ -259,6 +279,9 @@ docker compose up --build
 - Иконки: volume `receiptbook-uploads` (`/app/uploads`)
 - JWT-ключи: `./.secrets` монтируется в `/app/.secrets:ro`
 - Mailpit UI: `http://localhost:8025`
+
+Если заполнить в `.env` реальный `SPRING_MAIL_*`, письма будут уходить на настоящую почту
+и дублироваться в Mailpit. Без `.env` письма остаются только в Mailpit.
 
 В контейнере фронтенд собирается в статику и раздаётся Spring Boot.
 Это не Vite dev server с HMR; для разработки фронта используйте `npm run dev`.
@@ -331,11 +354,14 @@ Rate limiting включён по умолчанию и работает в па
 
 - `POST /api/books/{id}/icon` — `multipart/form-data`, поле `file`.
 - `DELETE /api/books/{id}/icon`.
-- `GET /api/books/{id}/icon` — отдаёт изображение с проверкой доступа.
 - Аналогично `/api/recipes/{id}/icon`.
+- Файл получает случайное имя `UUID + расширение` и отдаётся публично:
+  `GET /api/files/{filename}`.
+- `iconUrl` в `BookDTO`/`RecipeDTO` указывает на `/api/files/...`.
+- Старые `GET /api/books/{id}/icon` и `GET /api/recipes/{id}/icon` сохранены.
 - Поддерживаются PNG, JPEG и WebP, до 5 МБ; PNG/JPEG дополнительно проверяются по размерам.
 - Файлы хранятся в `APP_STORAGE_DIR` (по умолчанию `~/.receiptbook/uploads`).
-- `BookDTO`/`RecipeDTO` содержат `iconUrl`.
+- Замена и удаление иконки удаляют старый файл.
 
 ## Личный экспорт и импорт
 
@@ -423,6 +449,7 @@ cd dist
 - Для PostgreSQL (`web`) — в `src/main/resources/db/migration/postgresql`.
 - При изменении схемы добавляйте файлы с одинаковой версией в оба каталога,
   например `V3__add_field.sql`.
+- `V13` — deep-link уведомлений, `V14` — шрифт книг и рецептов.
 - Локальная H2-база хранится в `~/.receiptbook/db`. Если схема не совпадает
   с миграциями, удалите каталог и запустите приложение заново.
 
@@ -433,6 +460,7 @@ cd dist
 | POST | `/api/users` | все |
 | POST | `/api/auth/login` | все |
 | GET | `/api/auth/providers` | все |
+| GET | `/api/config/public` | все |
 | POST | `/api/auth/google` | все |
 | POST | `/api/auth/refresh` | все (по refresh-cookie) |
 | POST | `/api/auth/logout` | все (по refresh-cookie) |
@@ -456,6 +484,7 @@ cd dist
 | GET | `/api/tags/{id}` | все |
 | POST | `/api/tags` | авторизованный |
 | GET | `/api/ingredients?q=&limit=` | все |
+| GET | `/api/ingredients/{id}` | все |
 | POST | `/api/ingredients` | авторизованный |
 | GET | `/api/books?page=&size=&sort=&q=&authorId=&tagId=&favorite=` | все с учётом видимости |
 | GET | `/api/books/{id}` | все с учётом видимости |
@@ -471,6 +500,7 @@ cd dist
 | POST/DELETE | `/api/books/{id}/icon` | владелец, админ или `WRITE`-со-автор |
 | GET | `/api/books/{id}/icon` | все с учётом видимости |
 | GET | `/api/books/{id}/reviews?page=&size=` | все, публичная книга |
+| GET | `/api/books/{id}/reviews/mine` | авторизованный |
 | POST | `/api/books/{id}/reviews` | авторизованный, не автор книги |
 | PATCH/DELETE | `/api/book-reviews/{id}` | автор отзыва или админ |
 | GET | `/api/recipes?page=&size=&sort=&q=&bookId=&categoryId=&tagId=&difficulty=&cuisine=&authorId=&favorite=` | все с учётом видимости |
@@ -482,6 +512,7 @@ cd dist
 | POST/DELETE | `/api/recipes/{id}/icon` | владелец, админ или `WRITE`-со-автор |
 | GET | `/api/recipes/{id}/icon` | все с учётом видимости |
 | GET | `/api/recipes/{id}/reviews?page=&size=` | все, публичная книга |
+| GET | `/api/recipes/{id}/reviews/mine` | авторизованный |
 | POST | `/api/recipes/{id}/reviews` | авторизованный, не автор рецепта |
 | PATCH/DELETE | `/api/recipe-reviews/{id}` | автор отзыва или админ |
 | POST | `/api/recipes/{id}/proposals` | авторизованный, публичная книга |
@@ -496,6 +527,7 @@ cd dist
 | GET | `/api/notifications/unread-count` | авторизованный |
 | POST | `/api/notifications/{id}/read` | авторизованный |
 | POST | `/api/notifications/read-all` | авторизованный |
+| GET | `/api/files/{filename}` | все |
 
 Списки возвращаются в `PageDTO`: `items`, `page`, `size`, `total`, `totalPages`.
 
@@ -513,12 +545,35 @@ cd dist
 
 - Отзывы есть у книг и рецептов: оценка `Double 0..5` с шагом `0.5`, `0` допустим.
 - Один отзыв на пользователя и объект; автор не оценивает свой объект.
-- `BookDTO`/`RecipeDTO` содержат `rating`, `reviewCount` и `favorite`.
+- `GET /api/books/{id}/reviews/mine` и `GET /api/recipes/{id}/reviews/mine` — свой отзыв или `404`.
+- `BookDTO`/`RecipeDTO` содержат `rating`, `reviewCount`, `favorite`, `iconUrl`, `fontFamily`.
 - Избранное: книги и рецепты, фильтр `?favorite=true`.
-- Иконки: `iconUrl` и `/api/books/{id}/icon`, `/api/recipes/{id}/icon`.
+- Иконки: публичный `/api/files/{uuid}` и старые `/api/books/{id}/icon`, `/api/recipes/{id}/icon`.
 - Комментарии к предложениям плоские, с ответом через `replyToCommentId`.
 - In-app уведомления: новое предложение, решение по предложению, добавление со-автора.
+- `NotificationDTO` содержит `targetType` и `targetId` для deep-link.
+- `ProposalDTO.payload` отдаёт только изменённые поля; явный `null` означает очистку.
 - Поиск по `q` требует все слова из запроса.
+
+## Теги и приватность
+
+- `GET /api/tags` и `GET /api/tags/{id}` учитывают доступ пользователя.
+- Гость видит теги публичных книг и теги без использований.
+- Владелец и со-автор видят теги своих приватных книг.
+- Админ видит все теги.
+- Тег только из чужой приватной книги — `404`.
+
+## Шрифты
+
+- `fontFamily`: `DEFAULT`, `SERIF`, `MONO`.
+- Есть в `BookDTO`/`RecipeDTO`, create и patch DTO.
+- Сохраняется в БД и переносится при экспорте/импорте и форке.
+
+## SPA-маршруты
+
+Прямые заходы и F5 работают для:
+
+`/verify-email`, `/favorites`, `/notifications`, `/settings`, `/proposals/**`, `/admin/**`.
 
 ## Swagger
 
@@ -576,6 +631,11 @@ APP_ADMIN_PASSWORD=<strong-password>
 
 # Все тесты на H2 (без Docker)
 .\gradlew.bat test
+
+# Stage 6.5: SPA, письма, отзывы, уведомления, шрифты, теги
+.\gradlew.bat test --tests "hexletstd.mypet.receiptbook.api.Stage65IntegrationTest" `
+  --tests "hexletstd.mypet.receiptbook.api.TagPrivacyIntegrationTest" `
+  --tests "hexletstd.mypet.receiptbook.service.MailDeliveryServiceTest"
 ```
 
 ## Roadmap

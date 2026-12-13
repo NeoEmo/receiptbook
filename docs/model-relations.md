@@ -81,10 +81,11 @@ User 1 ─── 0..* Notification
 - `recipes` — пустой список, если рецептов нет.
 - `tags` — many-to-many через `book_tags`.
 - `@Version` — оптимистичная блокировка.
-- `iconUrl` — URL иконки (`/api/books/{id}/icon`) или `null`.
+- `iconUrl` — публичный URL иконки (`/api/files/...`) или `null`.
 - `forkedFrom`, `forkedFromTitle`, `forkedAt` — атрибуция форка; FK с `ON DELETE SET NULL`.
 - `createdById`, `updatedById` — аудит авторства.
 - `rating`, `reviewCount` — агрегаты отзывов, пересчитываются сервисом.
+- `fontFamily` — `DEFAULT` / `SERIF` / `MONO`.
 - Со-авторы — `BookCollaborator` с набором `BookPermission`.
 
 #### `Recipe`
@@ -101,7 +102,8 @@ User 1 ─── 0..* Notification
 - `steps` и `recipeIngredients` — каскадное сохранение и `orphanRemoval`.
 - `@Version` — оптимистичная блокировка.
 - `rating` — средний рейтинг `0..5`; `reviewCount` — число отзывов.
-- `iconUrl` — URL иконки (`/api/recipes/{id}/icon`) или `null`.
+- `fontFamily` — `DEFAULT` / `SERIF` / `MONO`.
+- `iconUrl` — публичный URL иконки (`/api/files/...`) или `null`.
 - `createdById`, `updatedById` — аудит авторства.
 
 #### `Category`
@@ -116,6 +118,7 @@ User 1 ─── 0..* Notification
 - Общие справочники.
 - `Tag.title` и `Ingredient.name` уникальны.
 - Публичное чтение и создание авторизованными пользователями.
+- Теги фильтруются по доступным книгам/рецептам: чужие приватные теги скрываются.
 
 #### `Step`, `RecipeIngredient`
 
@@ -183,6 +186,7 @@ User 1 ─── 0..* Notification
 - In-app уведомление: `user`, `type`, `payload`, `createdAt`, `readAt`.
 - `type`: `PROPOSAL_CREATED`, `PROPOSAL_ACCEPTED`, `PROPOSAL_REJECTED`, `COLLABORATOR_ADDED`.
 - `payload` — готовый текст для показа.
+- `targetType` / `targetId` — объект для deep-link (`BOOK`, `RECIPE`, `PROPOSAL`, `COMMENT`).
 - `readAt = null` означает непрочитанное.
 
 ## DTO
@@ -199,7 +203,7 @@ User 1 ─── 0..* Notification
 
 Основные DTO: `UserDTO`, `BookDTO`, `RecipeDTO`, `CategoryDTO`, `TagDTO`, `IngredientDTO`,
 `StepDTO`, `RecipeIngredientDTO`, `ReviewDTO`, `ProposalCommentDTO`, `NotificationDTO`,
-`ExportDTO`, `ImportResultDTO` и их Create/Patch-варианты.
+`ExportDTO`, `ImportResultDTO`, `PublicConfigDTO` и их Create/Patch-варианты.
 `BookDTO`/`RecipeDTO` используют `@JsonInclude(NON_NULL)`: необязательные поля
 с `null` не попадают в ответ, пустые коллекции остаются `[]`.
 `BookDTO`/`RecipeDTO` также содержат `rating`, `reviewCount` и `favorite`.
@@ -218,6 +222,7 @@ User 1 ─── 0..* Notification
 - `ReviewService` — отзывы книг и рецептов, агрегаты рейтинга.
 - `FavoriteService` — избранные книги и рецепты, флаги `favorite` в списках.
 - `NotificationService` — in-app уведомления и события предложений/со-авторов.
+- `MailDeliveryService` — основной SMTP + дублирование в Mailpit.
 - `ExportImportService` — личный JSON-экспорт/импорт книг, рецептов и избранного.
 - `FileStorageService` — локальное хранение иконок, валидация изображений.
 - `RateLimitService` — in-memory лимиты для auth-эндпоинтов.
@@ -260,8 +265,10 @@ User 1 ─── 0..* Notification
 - Отзывы: только для публичных книг, автор объекта не оценивает свой объект.
 - Уведомления создаются в той же транзакции, что и основное событие.
 - Иконки: PNG/JPEG/WebP до 5 МБ, проверка магических байтов, отдача с проверкой доступа.
+- Иконки теперь отдаются публично по случайному `/api/files/{uuid}`, старые URL сохранены.
 - Rate limiting: in-memory, `429` + `Retry-After`, без раскрытия существования email.
 - Личный экспорт не содержит паролей и хешей.
+- Письма: основной SMTP + опциональная копия в Mailpit, `GET /api/config/public`.
 
 ## Ошибки
 
@@ -297,13 +304,15 @@ User 1 ─── 0..* Notification
 - `EmailVerificationIntegrationTest` — подтверждение email с мок-отправкой письма.
 - `Stage5IntegrationTest` — отзывы, избранное, комментарии, уведомления и multi-word поиск.
 - `Stage6IntegrationTest` — иконки и личный экспорт/импорт.
+- `Stage65IntegrationTest` — SPA-fallback, payload, отзывы, ингредиенты, уведомления, шрифты.
+- `TagPrivacyIntegrationTest` — видимость тегов.
+- `MailDeliveryServiceTest` — дублирование и fallback писем.
 - `RateLimitIntegrationTest` — лимиты логина, регистрации и повторного письма.
 - `ReceiptBookApplicationTests` — проверка контекста в профиле `test`.
 - `MigrationParityTest` — одинаковый набор версий миграций для H2 и PostgreSQL.
 
 ## Известные долги
 
-- Названия тегов приватных книг видны в публичном поиске (принято как ограничение).
 - Полнотекстовый поиск не реализован: используется multi-word `LIKE`.
 - Rate limiting работает в памяти одного инстанса; для кластера нужен Redis.
 - JWT rotation без `kid` и нескольких публичных ключей: замена ключей разлогинивает access-токены.

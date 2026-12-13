@@ -54,7 +54,8 @@
   - `forkedFromId`, `forkedFromTitle` — только для форков;
   - `rating` — средний рейтинг `Double 0..5`, `reviewCount` — число отзывов;
   - `favorite` — книга в избранном у текущего пользователя;
-  - `iconUrl` — URL иконки или отсутствует.
+  - `iconUrl` — публичный URL иконки или отсутствует;
+  - `fontFamily` — `DEFAULT`, `SERIF`, `MONO`.
 - `RecipeDTO`:
   - `description`, `sources`, `portions`, `calories`, `category` могут отсутствовать;
   - `difficulty`/`cuisine` — `UNKNOWN`, если не указаны;
@@ -62,7 +63,8 @@
   - `canEdit`, `canDelete` наследуются от книги;
   - `rating` — средний рейтинг `Double 0..5`, `reviewCount` — число отзывов;
   - `favorite` — рецепт в избранном у текущего пользователя;
-  - `iconUrl` — URL иконки или отсутствует.
+  - `iconUrl` — публичный URL иконки или отсутствует;
+  - `fontFamily` — `DEFAULT`, `SERIF`, `MONO`.
 - `UserDTO` содержит `hasPassword`: `false` для passwordless-аккаунта Google.
 
 ### Ошибки
@@ -118,6 +120,7 @@
 - `GET /api/tags/{id}` — тег по идентификатору, `TagDTO {id, title}`; неизвестный id → 404.
 - `POST /api/tags` — создание; дубликат по названию → 409.
 - `GET /api/ingredients?q=&limit=` — поиск ингредиентов.
+- `GET /api/ingredients/{id}` — ингредиент по id, `IngredientDTO {id, name}`; неизвестный id → 404.
 - `POST /api/ingredients` — создание; дубликат по названию → 409.
 - Прямые ссылки `/tags/{id}` теперь могут получать название через `GET /api/tags/{id}`;
   временный `?title=` можно оставить как fallback.
@@ -171,6 +174,8 @@
   - `200` — `TokenDTO` + refresh-cookie, как у обычного логина;
   - `401` — токен невалиден, просрочен или email не подтверждён;
   - `503` — Google-вход не настроен.
+- `GET /api/config/public` → `{ "mailpitUrl": "http://localhost:8025" }` или `{}`.
+  Использовать для подсказки «Не приходит письмо? Посмотреть в Mailpit».
 - Backend сам проверяет подпись Google ID token, `iss`, `aud`, `exp` и `email_verified`.
 - Если аккаунт с таким verified email уже есть — Google привязывается к нему.
 - Иначе создаётся passwordless-пользователь: `hasPassword = false`.
@@ -233,6 +238,8 @@
   `409`, статус `CONFLICTED`.
 - `POST /api/proposals/{id}/reject`.
 - `POST /api/proposals/{id}/withdraw` — только автор предложения.
+- `ProposalDTO.payload` содержит только изменённые поля; отсутствующие не сериализуются.
+- Явный `null` в payload означает «очистить поле».
 
 ### Форки
 
@@ -247,11 +254,12 @@
 ### Иконки
 
 - `POST /api/books/{id}/icon` — `multipart/form-data`, поле `file`.
-- `DELETE /api/books/{id}/icon` — убирает иконку, возвращает `BookDTO`.
-- `GET /api/books/{id}/icon` — изображение; для приватной книги без прав `404`.
+- `DELETE /api/books/{id}/icon`.
 - Аналогично `/api/recipes/{id}/icon`.
-- PNG/JPEG/WebP, до 5 МБ; PNG/JPEG проверяются по размерам.
-- `BookDTO.iconUrl` и `RecipeDTO.iconUrl` — относительный URL или поле отсутствует.
+- Файл получает случайное имя и отдаётся публично: `GET /api/files/{filename}`.
+- `iconUrl` указывает на `/api/files/...`, его можно ставить в `<img>` без Bearer.
+- Старые `GET /api/books/{id}/icon` и `/api/recipes/{id}/icon` тоже работают.
+- PNG/JPEG/WebP, до 5 МБ.
 - Менять иконку может владелец, админ или `WRITE`-со-автор.
 
 ### Личный экспорт и импорт
@@ -279,6 +287,8 @@
 Отзывы есть и у книг, и у рецептов. Оценивается и книга, и отдельный рецепт.
 
 - `GET /api/books/{id}/reviews?page=&size=` → `PageDTO<ReviewDTO>`.
+- `GET /api/books/{id}/reviews/mine` → свой `ReviewDTO` или `404`.
+- `GET /api/recipes/{id}/reviews/mine` → свой `ReviewDTO` или `404`.
 - `POST /api/books/{id}/reviews`:
   ```json
   { "rating": 4.5, "text": "Отличная книга" }
@@ -344,7 +354,10 @@
 - `GET /api/notifications/unread-count` → `{ "count": 3 }`.
 - `POST /api/notifications/{id}/read` → `NotificationDTO` с `readAt`.
 - `POST /api/notifications/read-all` → `204`.
-- `NotificationDTO`: `id`, `type`, `payload`, `createdAt`, `readAt`.
+- `NotificationDTO`: `id`, `type`, `payload`, `createdAt`, `readAt`;
+  `targetType` (`BOOK`/`RECIPE`/`PROPOSAL`/`COMMENT`) и `targetId` для перехода.
+- `PROPOSAL_CREATED` / `PROPOSAL_ACCEPTED` / `PROPOSAL_REJECTED` → `PROPOSAL` + id.
+- `COLLABORATOR_ADDED` → `BOOK` + id.
 - `type`: `PROPOSAL_CREATED`, `PROPOSAL_ACCEPTED`, `PROPOSAL_REJECTED`,
   `COLLABORATOR_ADDED`.
 - `payload` — готовый текст для показа.
@@ -395,7 +408,9 @@
 - После регистрации вход запрещён (`403`, `"Email is not verified"`), пока email не подтверждён.
 - `UserDTO.emailVerified` показывает статус.
 - Ссылка в письме ведёт на фронтовый маршрут `/verify-email?token=...`.
-- Локально письма видны в Mailpit: `http://localhost:8025`.
+- Письмо уходит на реальную почту через SMTP; копия может дублироваться в Mailpit.
+- `GET /api/config/public` отдаёт `mailpitUrl`; если он есть, можно показать подсказку.
+- Локально письма также видны в Mailpit: `http://localhost:8025`.
 
 ### Аудит
 
@@ -410,3 +425,26 @@
   с `credentials: true`.
 - Vite proxy `/api` → `http://localhost:8080` сохраняет same-origin, поэтому cookie
   работают и без прямого CORS.
+
+### SPA-маршруты
+
+Прямые заходы и F5 работают для:
+
+- `/verify-email`
+- `/favorites`
+- `/notifications`
+- `/settings`
+- `/proposals/**`
+- `/admin/**`
+
+### Теги
+
+- `GET /api/tags` и `GET /api/tags/{id}` учитывают доступ пользователя.
+- Тег чужой приватной книги скрыт, `GET /api/tags/{id}` → `404`.
+- Теги без использований остаются видимыми.
+
+### Шрифты
+
+- `fontFamily` в `BookDTO`/`RecipeDTO`, create и patch DTO.
+- Значения: `DEFAULT`, `SERIF`, `MONO`.
+- В PATCH можно сбросить в `DEFAULT`.
