@@ -6,6 +6,7 @@ import { logoutSession } from '../features/auth/thunks'
 import ThemeToggle from '../features/theme/ThemeToggle'
 import { HeartIcon } from './FavoriteButton'
 import NotificationBell from './NotificationBell'
+import ProfileMenu from './ProfileMenu'
 import Spinner from './Spinner'
 import ToastHost from './ToastHost'
 
@@ -23,7 +24,7 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <Link
             to="/"
             className="text-lg font-semibold text-slate-900 hover:text-slate-900 dark:text-slate-100 dark:hover:text-white"
@@ -31,6 +32,8 @@ export default function Layout() {
             ReceiptBook
           </Link>
           <nav className="flex items-center gap-4 text-sm">
+            {status === 'authenticated' ? <NotificationBell /> : null}
+
             <Link to="/">Книги</Link>
 
             {status === 'unknown' ? (
@@ -59,21 +62,11 @@ export default function Layout() {
                 >
                   <HeartIcon filled className="h-5 w-5" />
                 </Link>
-                <NotificationBell />
-                {user?.role === 'ADMIN' ? (
-                  <Link to="/admin/users" className="hidden sm:inline">
-                    Админка
-                  </Link>
-                ) : null}
-                <Link
-                  to="/profile"
-                  className="max-w-[12rem] truncate text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-                >
-                  {user?.fullName || user?.email || 'Профиль'}
-                </Link>
-                <button type="button" className="btn btn-secondary px-3 py-1.5" onClick={handleLogout}>
-                  Выйти
-                </button>
+
+                <ProfileMenu
+                  name={user?.fullName || user?.email || 'Профиль'}
+                  onLogout={handleLogout}
+                />
               </>
             ) : null}
 
