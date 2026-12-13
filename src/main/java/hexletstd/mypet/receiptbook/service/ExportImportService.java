@@ -33,6 +33,7 @@ import hexletstd.mypet.receiptbook.repository.RecipeRepository;
 import hexletstd.mypet.receiptbook.repository.TagRepository;
 import hexletstd.mypet.receiptbook.security.BookAccess;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -82,12 +83,16 @@ public class ExportImportService {
 	 *
 	 * @param user текущий пользователь
 	 * @param includeFavorites включать избранное
+	 * @param anonymize не включать email в экспорт
 	 * @return данные экспорта
 	 */
-	public ExportDTO export(User user, boolean includeFavorites) {
+	public ExportDTO export(User user, boolean includeFavorites, boolean anonymize) {
 		ExportDTO result = new ExportDTO();
 		result.setExportedAt(Instant.now());
-		result.setUserEmail(user.getEmail());
+		result.setAnonymized(anonymize);
+		if (!anonymize) {
+			result.setUserEmail(user.getEmail());
+		}
 
 		Set<Long> favoriteBookIds = favoriteBookIds(user.getId());
 		Set<Long> favoriteRecipeIds = favoriteRecipeIds(user.getId());
@@ -97,7 +102,7 @@ public class ExportImportService {
 		}
 
 		if (includeFavorites) {
-			appendFavorites(result, user);
+			appendFavorites(result, user, anonymize);
 		}
 		return result;
 	}
@@ -144,6 +149,8 @@ public class ExportImportService {
 		dto.setFontFamily(book.getFontFamily());
 		dto.setFavorite(favoriteBookIds.contains(book.getId()));
 		dto.setTags(book.getTags().stream().map(Tag::getTitle).toList());
+		dto.setCreatedAt(book.getCreatedAt());
+		dto.setUpdatedAt(book.getUpdatedAt());
 		List<Recipe> recipes = new ArrayList<>(book.getRecipes());
 		recipes.sort(Comparator.comparing(Recipe::getTitle, Comparator.nullsLast(String::compareToIgnoreCase)));
 		dto.setRecipes(recipes
@@ -167,6 +174,8 @@ public class ExportImportService {
 		dto.setSources(recipe.getSources());
 		dto.setFavorite(favoriteRecipeIds.contains(recipe.getId()));
 		dto.setTags(recipe.getTags().stream().map(Tag::getTitle).toList());
+		dto.setCreatedAt(recipe.getCreatedAt());
+		dto.setUpdatedAt(recipe.getUpdatedAt());
 		dto.setSteps(recipe
 			.getSteps()
 		 .stream()
@@ -192,7 +201,7 @@ public class ExportImportService {
 		return dto;
 	}
 
-	private void appendFavorites(ExportDTO result, User user) {
+	private void appendFavorites(ExportDTO result, User user, boolean anonymize) {
 		Set<String> seen = new HashSet<>();
 		for (BookFavorite favorite : bookFavoriteRepository.findByUserId(user.getId())) {
 			Book book = favorite.getBook();
@@ -201,7 +210,9 @@ public class ExportImportService {
 			}
 			String key = "BOOK:" + book.getId();
 			if (seen.add(key)) {
-				result.getFavorites().add(favorite("BOOK", book.getTitle(), null, book.getAuthor().getEmail()));
+				result
+					.getFavorites()
+				 .add(favorite("BOOK", book.getTitle(), null, anonymize ? null : book.getAuthor().getEmail()));
 			}
 		}
 		for (RecipeFavorite favorite : recipeFavoriteRepository.findByUserId(user.getId())) {
@@ -218,7 +229,7 @@ public class ExportImportService {
 								 "RECIPE",
 								 recipe.getTitle(),
 								 recipe.getBook().getTitle(),
-								 recipe.getBook().getAuthor().getEmail()
+								 anonymize ? null : recipe.getBook().getAuthor().getEmail()
 						 )
 				 );
 			}
@@ -257,6 +268,7 @@ public class ExportImportService {
 		book.setUpdatedById(user.getId());
 		book.setTags(resolveTags(dto.getTags()));
 		Book saved = bookRepository.save(book);
+		applyBookTimestamps(saved, dto);
 		result.setBooksCreated(result.getBooksCreated() + 1);
 
 		if (dto.isFavorite() && addBookFavorite(user, saved)) {
@@ -306,6 +318,7 @@ public class ExportImportService {
 		recipe.setSteps(resolveSteps(dto.getSteps(), recipe));
 		recipe.setRecipeIngredients(resolveIngredients(dto.getIngredients(), recipe));
 		Recipe saved = recipeRepository.save(recipe);
+		applyRecipeTimestamps(saved, dto);
 		result.setRecipesCreated(result.getRecipesCreated() + 1);
 
 		if (dto.isFavorite() && addRecipeFavorite(user, saved)) {
@@ -414,11 +427,12 @@ public class ExportImportService {
 			return;
 		}
 		if ("BOOK".equalsIgnoreCase(type)) {
-			Optional<Book> book =
-					bookRepository.findFirstByTitleIgnoreCaseAndAuthorEmailIgnoreCase(title, dto.getAuthorEmail());
+			Optional<Book> book = dto.getAuthorEmail() == null
+					? bookRepository.findFirstByTitleIgnoreCase(title)
+					: bookRepository.findFirstByTitleIgnoreCaseAndAuthorEmailIgnoreCase(title, dto.getAuthorEmail());
 			if (book.isEmpty()
 					|| !bookAccess.canRead(book.get(), user)
-					|| !matchesAuthor(book.get(), dto.getAuthorEmail())) {
+					|| (dto.getAuthorEmail() != null && !matchesAuthor(book.get(), dto.getAuthorEmail()))) {
 				result.getWarnings().add("Favorite book not found: " + title);
 				return;
 			}
@@ -430,7 +444,7 @@ public class ExportImportService {
 					recipeRepository.findFirstByTitleIgnoreCaseAndBookTitleIgnoreCase(title, dto.getBookTitle());
 			if (recipe.isEmpty()
 					|| !bookAccess.canRead(recipe.get().getBook(), user)
-					|| !matchesAuthor(recipe.get().getBook(), dto.getAuthorEmail())) {
+					|| (dto.getAuthorEmail() != null && !matchesAuthor(recipe.get().getBook(), dto.getAuthorEmail()))) {
 				result.getWarnings().add("Favorite recipe not found: " + title);
 				return;
 			}
@@ -469,6 +483,22 @@ public class ExportImportService {
 				|| book.getAuthor() == null
 				|| book.getAuthor().getEmail() == null
 				|| book.getAuthor().getEmail().equalsIgnoreCase(authorEmail.trim());
+	}
+
+	private void applyBookTimestamps(Book book, ExportBookDTO dto) {
+		LocalDateTime createdAt = dto.getCreatedAt() != null ? dto.getCreatedAt() : book.getCreatedAt();
+		LocalDateTime updatedAt = dto.getUpdatedAt() != null ? dto.getUpdatedAt() : book.getUpdatedAt();
+		if (createdAt != null && updatedAt != null) {
+			bookRepository.updateTimestamps(book.getId(), createdAt, updatedAt);
+		}
+	}
+
+	private void applyRecipeTimestamps(Recipe recipe, ExportRecipeDTO dto) {
+		LocalDateTime createdAt = dto.getCreatedAt() != null ? dto.getCreatedAt() : recipe.getCreatedAt();
+		LocalDateTime updatedAt = dto.getUpdatedAt() != null ? dto.getUpdatedAt() : recipe.getUpdatedAt();
+		if (createdAt != null && updatedAt != null) {
+			recipeRepository.updateTimestamps(recipe.getId(), createdAt, updatedAt);
+		}
 	}
 
 	private Set<Long> favoriteBookIds(Long userId) {

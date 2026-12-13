@@ -79,13 +79,16 @@ public class UserController {
 	}
 
 	@GetMapping("/me/export")
-	public ResponseEntity<ExportDTO> export(@RequestParam(defaultValue = "false") boolean includeFavorites) {
+	public ResponseEntity<ExportDTO> export(
+			@RequestParam(defaultValue = "false") boolean includeFavorites,
+			@RequestParam(defaultValue = "true") boolean anonymize
+	) {
 		User user = currentUser.require();
 		String filename = "receiptbook-export-" + EXPORT_TIMESTAMP.format(LocalDateTime.now()) + ".json";
 		return ResponseEntity
 			.ok()
 		 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-		 .body(exportImportService.export(user, includeFavorites));
+		 .body(exportImportService.export(user, includeFavorites, anonymize));
 	}
 
 	@PostMapping("/me/import")

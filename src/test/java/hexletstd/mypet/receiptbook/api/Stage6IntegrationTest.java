@@ -300,7 +300,90 @@ class Stage6IntegrationTest {
 		 .andExpect(MockMvcResultMatchers.status().isOk())
 		 .andExpect(MockMvcResultMatchers.jsonPath("$.books.length()").value(0))
 		 .andExpect(MockMvcResultMatchers.jsonPath("$.favorites.length()").value(2))
+		 .andExpect(MockMvcResultMatchers.jsonPath("$.anonymized").value(true))
+		 .andExpect(MockMvcResultMatchers.jsonPath("$.userEmail").doesNotExist())
+		 .andExpect(MockMvcResultMatchers.jsonPath("$.favorites[0].authorEmail").doesNotExist());
+
+		mockMvc
+			.perform(MockMvcRequestBuilders
+		 	.get("/api/users/me/export")
+		  .param("includeFavorites", "true")
+		  .param("anonymize", "false")
+		  .header("Authorization", "Bearer " + readerToken)
+		 )
+		 .andExpect(MockMvcResultMatchers.status().isOk())
+		 .andExpect(MockMvcResultMatchers.jsonPath("$.anonymized").value(false))
+		 .andExpect(MockMvcResultMatchers.jsonPath("$.userEmail").value(readerEmail))
 		 .andExpect(MockMvcResultMatchers.jsonPath("$.favorites[0].authorEmail").value(ownerEmail));
+	}
+
+	@Test
+	void exportPreservesTimestampsOnImport() throws Exception {
+		String sourceEmail = uniqueEmail();
+		String targetEmail = uniqueEmail();
+		register(sourceEmail);
+		register(targetEmail);
+		String sourceToken = login(sourceEmail);
+		String targetToken = login(targetEmail);
+		long tagId = createTag(sourceToken, "Время");
+		long bookId = createBook(sourceToken, "Книга времени", "PRIVATE", tagId);
+		createRecipe(sourceToken, bookId, "Рецепт времени");
+
+		entityManager.flush();
+		entityManager.clear();
+
+		MvcResult exported = mockMvc
+			.perform(MockMvcRequestBuilders
+		 	.get("/api/users/me/export")
+		  .header("Authorization", "Bearer " + sourceToken)
+		 )
+		 .andExpect(MockMvcResultMatchers.status().isOk())
+		 .andReturn();
+		JsonNode export = read(exported);
+		String bookCreatedAt = export.get("books").get(0).get("createdAt").asText();
+		String recipeCreatedAt = export
+			.get("books")
+		 .get(0)
+		 .get("recipes")
+		 .get(0)
+		 .get("createdAt")
+		 .asText();
+
+		mockMvc
+			.perform(MockMvcRequestBuilders
+		 	.post("/api/users/me/import")
+		  .header("Authorization", "Bearer " + targetToken)
+		  .contentType(MediaType.APPLICATION_JSON)
+		  .content(exported.getResponse().getContentAsString(StandardCharsets.UTF_8))
+		 )
+		 .andExpect(MockMvcResultMatchers.status().isOk());
+
+		entityManager.flush();
+		entityManager.clear();
+
+		MvcResult books = mockMvc
+			.perform(MockMvcRequestBuilders
+		 	.get("/api/books")
+		  .param("q", "Книга времени")
+		  .header("Authorization", "Bearer " + targetToken)
+		 )
+		 .andExpect(MockMvcResultMatchers.status().isOk())
+		 .andReturn();
+		Assertions.assertEquals(bookCreatedAt, read(books).get("items").get(0).get("createdAt").asText());
+
+		MvcResult recipes = mockMvc
+			.perform(MockMvcRequestBuilders
+		 	.get("/api/recipes")
+		  .param("q", "Рецепт времени")
+		  .header("Authorization", "Bearer " + targetToken)
+		 )
+		 .andExpect(MockMvcResultMatchers.status().isOk())
+		 .andReturn();
+		Assertions.assertEquals(recipeCreatedAt, read(recipes)
+			.get("items")
+		 .get(0)
+		 .get("createdAt")
+		 .asText());
 	}
 
 	private byte[] pngBytes() throws Exception {

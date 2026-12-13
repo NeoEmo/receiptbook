@@ -1,8 +1,10 @@
 package hexletstd.mypet.receiptbook.dto.export;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import hexletstd.mypet.receiptbook.model.enums.Cuisine;
 import hexletstd.mypet.receiptbook.model.enums.Difficulty;
 import hexletstd.mypet.receiptbook.model.enums.FontFamily;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -28,4 +30,8 @@ public class ExportRecipeDTO {
 	private List<ExportStepDTO> steps = new ArrayList<>();
 	private List<ExportIngredientDTO> ingredients = new ArrayList<>();
 	private boolean favorite;
+	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+	private LocalDateTime createdAt;
+	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+	private LocalDateTime updatedAt;
 }

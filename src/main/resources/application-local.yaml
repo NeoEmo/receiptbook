@@ -23,3 +23,4 @@ app:
     password: ${APP_ADMIN_PASSWORD:admin}
   auth:
     first-user-admin: true
+    email-verification-enabled: ${APP_AUTH_EMAIL_VERIFICATION_ENABLED:false}
