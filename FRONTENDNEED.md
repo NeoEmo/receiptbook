@@ -174,7 +174,8 @@
   - `200` — `TokenDTO` + refresh-cookie, как у обычного логина;
   - `401` — токен невалиден, просрочен или email не подтверждён;
   - `503` — Google-вход не настроен.
-- `GET /api/config/public` → `{ "mailpitUrl": "http://localhost:8025" }` или `{}`.
+- `GET /api/config/public` → `{ "mailpitUrl": "http://localhost:8025" }`, если подтверждение email и Mailpit включены;
+  иначе `{}`.
   Использовать для подсказки «Не приходит письмо? Посмотреть в Mailpit».
 - Backend сам проверяет подпись Google ID token, `iss`, `aud`, `exp` и `email_verified`.
 - Если аккаунт с таким verified email уже есть — Google привязывается к нему.
@@ -409,14 +410,15 @@
   { "email": "user@example.com" }
   ```
   всегда `202`.
-- В `web` после регистрации вход запрещён (`403`, `"Email is not verified"`), пока email не подтверждён.
-- В `local` подтверждение выключено по умолчанию: пользователь сразу активен.
+- Если подтверждение email включено, после регистрации вход запрещён
+  (`403`, `"Email is not verified"`), пока email не подтверждён.
+- По умолчанию подтверждение выключено во всех профилях: пользователь сразу активен.
   Включить: `APP_AUTH_EMAIL_VERIFICATION_ENABLED=true`.
 - `UserDTO.emailVerified` показывает статус.
 - Ссылка в письме ведёт на фронтовый маршрут `/verify-email?token=...`.
 - При включённом подтверждении письмо уходит на реальную почту через SMTP; копия может дублироваться в Mailpit.
-- `GET /api/config/public` отдаёт `mailpitUrl`; если он есть, можно показать подсказку.
-- Если включить подтверждение в `local`, письма также видны в Mailpit: `http://localhost:8025`.
+- `GET /api/config/public` отдаёт `mailpitUrl` только если подтверждение email включено и Mailpit включён.
+- Если включить подтверждение, письма также видны в Mailpit: `http://localhost:8025`.
 
 ### Аудит
 

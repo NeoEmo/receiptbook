@@ -65,7 +65,7 @@ app:
     refresh-token-ttl: 30d
     refresh-cookie-secure: false
     refresh-cleanup-cron: "0 0 3 * * *"
-    email-verification-enabled: true
+    email-verification-enabled: ${APP_AUTH_EMAIL_VERIFICATION_ENABLED:false}
     email-verification-ttl: 24h
     app-base-url: ${APP_BASE_URL:http://localhost:8080}
     mail-from: ${APP_MAIL_FROM:noreply@receiptbook.local}

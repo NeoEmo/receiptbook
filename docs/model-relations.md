@@ -262,7 +262,7 @@ User 1 ─── 0..* Notification
 - Блокировка: `UserDetails.isEnabled()` и `CurrentUser` не пропускают заблокированного.
 - Аудит: `@CreatedBy`/`@LastModifiedBy` + `AuditorAware<Long>`.
 - Email-подтверждение: неподтверждённый пользователь не входит; токены одноразовые.
-- В `local` подтверждение email выключено по умолчанию; включается `APP_AUTH_EMAIL_VERIFICATION_ENABLED=true`.
+- По умолчанию подтверждение email выключено во всех профилях; включается `APP_AUTH_EMAIL_VERIFICATION_ENABLED=true`.
 - Отзывы: только для публичных книг, автор объекта не оценивает свой объект.
 - Уведомления создаются в той же транзакции, что и основное событие.
 - Иконки: PNG/JPEG/WebP до 5 МБ, проверка магических байтов.
@@ -290,7 +290,7 @@ User 1 ─── 0..* Notification
 - JWT-ключи — `.secrets/`, генерируются `generateJwtKeys`.
 - Flyway подключён: отдельные наборы миграций для H2 и PostgreSQL, `ddl-auto: validate`.
 - PostgreSQL-миграции проверяются Testcontainers (`postgres:17-alpine`).
-- Почта: local — Mailpit (`localhost:1025`), web — SMTP из env; в local подтверждение email выключено по умолчанию.
+- Почта: local — Mailpit (`localhost:1025`), web — SMTP из env; подтверждение email выключено по умолчанию.
 
 ## Тесты
 

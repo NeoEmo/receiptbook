@@ -44,11 +44,11 @@ class Stage65IntegrationTest {
 	}
 
 	@Test
-	void publicConfigExposesMailpitUrl() throws Exception {
+	void publicConfigHidesMailpitWhenVerificationDisabled() throws Exception {
 		mockMvc
 			.perform(MockMvcRequestBuilders.get("/api/config/public"))
 		 .andExpect(MockMvcResultMatchers.status().isOk())
-		 .andExpect(MockMvcResultMatchers.jsonPath("$.mailpitUrl").value("http://localhost:8025"));
+		 .andExpect(MockMvcResultMatchers.jsonPath("$.mailpitUrl").doesNotExist());
 	}
 
 	@Test
