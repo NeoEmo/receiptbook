@@ -683,9 +683,11 @@
 
 #### 6.4. Личный экспорт/импорт JSON
 
-- ✅ `GET /api/users/me/export?includeFavorites=false|true`.
+- ✅ `GET /api/users/me/export?includeFavorites=false|true&anonymize=true|false`.
 - ✅ `POST /api/users/me/import`.
 - ✅ Экспорт только своих книг и рецептов; избранное — опционально.
+- ✅ `anonymize=true` по умолчанию: без `userEmail` и `authorEmail`.
+- ✅ `createdAt`/`updatedAt` книг и рецептов сохраняются при импорте.
 - ✅ Импорт в одной транзакции, переиспользование тегов/ингредиентов/категорий; новые категории создаёт только админ.
 - ✅ Дубликаты по названию пропускаются, возвращается сводка.
 - ✅ Формат с `formatVersion` и natural keys (title/name) вместо БД-ID.
@@ -731,6 +733,7 @@
 - ✅ Fallback в Mailpit при недоступном основном SMTP.
 - ✅ `GET /api/config/public` → `{ mailpitUrl }` для подсказки фронту.
 - ✅ `SPRING_MAIL_SSL_ENABLE` для Яндекса/провайдеров с SSL.
+- ✅ В `local` подтверждение email выключено по умолчанию.
 - ✅ Тесты дублирования, fallback и публичной конфигурации.
 
 #### 6.5.3. Предложения

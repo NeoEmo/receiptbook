@@ -264,13 +264,17 @@
 
 ### Личный экспорт и импорт
 
-- `GET /api/users/me/export?includeFavorites=false` — только свои книги и рецепты.
+- `GET /api/users/me/export?includeFavorites=false&anonymize=true` — только свои книги и рецепты.
 - `GET /api/users/me/export?includeFavorites=true` — плюс избранные книги/рецепты.
-- Ответ — JSON-файл с `formatVersion`, `exportedAt`, `books`, `favorites`.
+- `anonymize=true` по умолчанию: без `userEmail` и `authorEmail`.
+- `anonymize=false` добавляет email для отладки.
+- Ответ — JSON-файл с `formatVersion`, `exportedAt`, `anonymized`, `books`, `favorites`.
 - `POST /api/users/me/import` — принимает такой же JSON.
 - Импорт переиспользует теги, ингредиенты и категории по названию.
 - Новые категории при импорте создаёт только админ, остальным — предупреждение.
 - Дубликаты книг/рецептов по названию пропускаются.
+- Избранное ищется по названию, отсутствующие объекты пропускаются с warning.
+- `createdAt`/`updatedAt` книг и рецептов сохраняются.
 - Ответ: `{ booksCreated, recipesCreated, favoritesAdded, skipped, warnings }`.
 - Пароли и хеши не экспортируются.
 
@@ -406,6 +410,8 @@
   ```
   всегда `202`.
 - После регистрации вход запрещён (`403`, `"Email is not verified"`), пока email не подтверждён.
+- В `local` подтверждение выключено по умолчанию: пользователь сразу активен.
+  Включить: `APP_AUTH_EMAIL_VERIFICATION_ENABLED=true`.
 - `UserDTO.emailVerified` показывает статус.
 - Ссылка в письме ведёт на фронтовый маршрут `/verify-email?token=...`.
 - Письмо уходит на реальную почту через SMTP; копия может дублироваться в Mailpit.
