@@ -10,6 +10,8 @@ import BooksPage from './pages/BooksPage'
 // главная остаётся в основном чанке, остальные страницы грузятся по требованию
 const BookFormPage = lazy(() => import('./pages/BookFormPage'))
 const BookPage = lazy(() => import('./pages/BookPage'))
+const AdminCategoriesPage = lazy(() => import('./pages/AdminCategoriesPage'))
+const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
 const FavoritesPage = lazy(() => import('./pages/FavoritesPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
@@ -53,6 +55,8 @@ export default function App() {
           <Route path="favorites" element={<FavoritesPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="admin/users" element={<AdminUsersPage />} />
+          <Route path="admin/categories" element={<AdminCategoriesPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

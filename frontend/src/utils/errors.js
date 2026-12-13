@@ -39,17 +39,47 @@ const SERVER_MESSAGES = {
   'Unsupported image format': 'Не удалось прочитать изображение. Используйте PNG, JPEG или WebP',
   'Image dimensions are too large': 'Слишком большие размеры изображения: максимум 4096 пикселей по стороне',
   'Failed to read image': 'Не удалось прочитать файл изображения',
+  'Book owner or administrator cannot be a collaborator':
+    'Владельца книги и администратора нельзя добавить со-автором',
+  'User is already a collaborator': 'Этот пользователь уже со-автор',
+  'Proposals are accepted only for public books':
+    'Предложения принимаются только для публичных книг',
+  'Book owner edits the recipe directly': 'Вы владелец книги — рецепт можно менять напрямую',
+  'Proposal payload must contain at least one change':
+    'В предложении нет изменений',
+  'Pending proposal already exists': 'У вас уже есть предложение к этому рецепту на рассмотрении',
+  'Only the proposal author can withdraw it': 'Отозвать предложение может только его автор',
+  'Proposal is no longer pending': 'Предложение уже рассмотрено',
+  'Proposal conflicts with the current recipe version':
+    'Рецепт изменился после создания предложения — применить его нельзя',
+  'Cannot reply to a comment from another proposal':
+    'Нельзя ответить на комментарий из другого предложения',
+  'Administrator cannot block self': 'Администратор не может заблокировать себя',
+  'Administrator cannot remove own admin role':
+    'Администратор не может снять с себя роль администратора',
+  'Cannot remove the last administrator': 'Нельзя снять роль с последнего администратора',
+  'Cannot block the last administrator': 'Нельзя заблокировать последнего администратора',
+  'Block expiration must be in the future': 'Срок блокировки должен быть в будущем',
+  'Category is used by recipes': 'Категорию используют рецепты — удалить нельзя',
+  'Unsupported export format version': 'Неизвестная версия файла экспорта',
+  'Comments must not be blank': 'Комментарий не может быть пустым',
 }
 
 // Правила для сообщений, которые сервер собирает динамически («X with id 5 not found»)
 const SERVER_MESSAGE_RULES = [
   [/^User with email .+ already exists$/i, 'Пользователь с таким email уже зарегистрирован'],
+  [/^User with email .+ not found$/i, 'Пользователь с таким email не найден'],
   [/^User with id \d+ not found$/i, 'Пользователь не найден'],
   [/^Tag with id \d+ not found$/i, 'Тег не найден'],
   [/^Book with id \d+ not found$/i, 'Книга не найдена'],
   [/^Recipe with id \d+ not found$/i, 'Рецепт не найден'],
   [/^Review with id \d+ not found$/i, 'Отзыв не найден'],
   [/^Notification with id \d+ not found$/i, 'Уведомление не найдено'],
+  [/^Category with name .+ already exists$/i, 'Категория с таким названием уже существует'],
+  [/^Category with id \d+ not found$/i, 'Категория не найдена'],
+  [/^Collaborator with id \d+ not found$/i, 'Со-автор не найден'],
+  [/^Proposal with id \d+ not found$/i, 'Предложение не найдено'],
+  [/^Comment with id \d+ not found$/i, 'Комментарий не найден'],
   [/^Book icon not found$/i, 'У книги нет иконки'],
   [/^Recipe icon not found$/i, 'У рецепта нет иконки'],
   [/already exists$/i, 'Такая запись уже существует'],

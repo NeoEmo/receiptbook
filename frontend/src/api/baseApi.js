@@ -78,6 +78,7 @@ export const baseApi = createApi({
     'Review',
     'Notification',
     'Collaborator',
+    'AdminUser',
   ],
   endpoints: () => ({}),
 })

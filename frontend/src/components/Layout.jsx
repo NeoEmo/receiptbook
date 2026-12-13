@@ -60,6 +60,11 @@ export default function Layout() {
                   <HeartIcon filled className="h-5 w-5" />
                 </Link>
                 <NotificationBell />
+                {user?.role === 'ADMIN' ? (
+                  <Link to="/admin/users" className="hidden sm:inline">
+                    Админка
+                  </Link>
+                ) : null}
                 <Link
                   to="/profile"
                   className="max-w-[12rem] truncate text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
