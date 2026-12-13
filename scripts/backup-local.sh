@@ -6,7 +6,7 @@ OUT_DIR="${PWD}/backups"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 ARCHIVE="${OUT_DIR}/receiptbook-h2-${STAMP}.tar.gz"
 
-if [ ! -d "${DB_DIR}" ]; then
+if [[ ! -d "${DB_DIR}" ]]; then
   echo "H2 database directory not found: ${DB_DIR}" >&2
   exit 1
 fi

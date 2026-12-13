@@ -2,10 +2,10 @@
 set -euo pipefail
 
 ARCHIVE="${1:-}"
-if [ -z "${ARCHIVE}" ]; then
+if [[ -z "${ARCHIVE}" ]]; then
   ARCHIVE="$(ls -1t "${PWD}/backups"/receiptbook-postgres-*.dump 2>/dev/null | head -n 1 || true)"
 fi
-if [ -z "${ARCHIVE}" ] || [ ! -f "${ARCHIVE}" ]; then
+if [[ -z "${ARCHIVE}" || ! -f "${ARCHIVE}" ]]; then
   echo "Usage: $0 <backup.dump>" >&2
   exit 1
 fi
