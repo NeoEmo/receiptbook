@@ -1,6 +1,7 @@
 ﻿import { useCallback, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { useGetPublicConfigQuery } from '../api/configApi'
 import FormField from '../components/FormField'
 import GoogleSignInButton from '../components/GoogleSignInButton'
 import PasswordInput from '../components/PasswordInput'
@@ -19,10 +20,11 @@ export default function RegisterPage() {
   const navigate = useNavigate()
   const status = useSelector(selectAuthStatus)
   const [values, setValues] = useState(EMPTY_FORM)
-  const [registeredEmail, setRegisteredEmail] = useState('')
+  const [registered, setRegistered] = useState(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [seconds, setSeconds] = useCountdown()
+  const { data: publicConfig } = useGetPublicConfigQuery()
 
   useDocumentTitle('Регистрация')
 
@@ -73,14 +75,17 @@ export default function RegisterPage() {
     setIsSubmitting(true)
 
     try {
-      await dispatch(
+      const created = await dispatch(
         registerAccount({
           fullName: values.fullName.trim(),
           email: values.email.trim(),
           password: values.password,
         }),
       )
-      setRegisteredEmail(values.email.trim())
+      setRegistered({
+        email: values.email.trim(),
+        verified: Boolean(created?.emailVerified),
+      })
       setValues(EMPTY_FORM)
     } catch (apiError) {
       setError(getApiErrorMessage(apiError))
@@ -92,42 +97,65 @@ export default function RegisterPage() {
     }
   }
 
-  if (registeredEmail) {
+  if (registered) {
+    const { email, verified } = registered
+
     return (
       <div className="mx-auto w-full max-w-md">
         <div className="card">
           <div className="card-body">
             <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-              Проверьте почту
+              {verified ? 'Аккаунт создан' : 'Проверьте почту'}
             </h1>
+
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              Аккаунт создан. Мы отправили письмо на{' '}
-              <span className="font-medium text-slate-900 dark:text-slate-100">{registeredEmail}</span>.
-              Перейдите по ссылке из письма, чтобы подтвердить email, затем войдите.
+              {verified ? (
+                <>
+                  Аккаунт создан для{' '}
+                  <span className="font-medium text-slate-900 dark:text-slate-100">{email}</span>.
+                  Подтверждение email в этой сборке не требуется — можно войти.
+                </>
+              ) : (
+                <>
+                  Аккаунт создан. Мы отправили письмо на{' '}
+                  <span className="font-medium text-slate-900 dark:text-slate-100">{email}</span>.
+                  Перейдите по ссылке из письма, чтобы подтвердить email, затем войдите.
+                </>
+              )}
             </p>
 
-            <ResendVerification
-              email={registeredEmail}
-              hint="Письмо не пришло? Проверьте папку «Спам» или отправьте ещё раз."
-            />
+            {!verified ? (
+              <ResendVerification
+                email={email}
+                hint="Письмо не пришло? Проверьте папку «Спам» или отправьте ещё раз."
+              />
+            ) : null}
 
             <p className="mt-4 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-100">
               Включён стиль «Классика». Если он кажется ярким, после входа откройте
               «Настройки → Стиль» и выберите «Бумагу».
             </p>
 
-            {import.meta.env.DEV ? (
+            {!verified && publicConfig?.mailpitUrl ? (
               <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                 Локально письма видны в Mailpit:{' '}
-                <a href="http://localhost:8025" target="_blank" rel="noreferrer">
-                  localhost:8025
+                <a href={publicConfig.mailpitUrl} target="_blank" rel="noreferrer">
+                  {publicConfig.mailpitUrl}
                 </a>
                 .
               </p>
             ) : null}
 
             <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
-              Уже подтвердили? <Link to="/login">Войдите</Link>
+              {verified ? (
+                <Link to="/login" className="btn btn-primary">
+                  Войти
+                </Link>
+              ) : (
+                <>
+                  Уже подтвердили? <Link to="/login">Войдите</Link>
+                </>
+              )}
             </p>
           </div>
         </div>

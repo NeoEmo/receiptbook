@@ -32,7 +32,7 @@ export default function DataSection() {
     setIsDownloading(true)
 
     try {
-      const data = await triggerExport({ includeFavorites }).unwrap()
+      const data = await triggerExport({ includeFavorites, anonymize: true }).unwrap()
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -122,6 +122,10 @@ export default function DataSection() {
           >
             {isDownloading ? 'Готовим файл…' : 'Скачать данные'}
           </button>
+
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Файл обезличен: email не сохраняются, его можно переносить между аккаунтами.
+          </p>
 
           {downloadError ? (
             <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">

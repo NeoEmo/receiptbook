@@ -7,9 +7,9 @@ import { baseApi } from './baseApi'
 export const exportImportApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     exportData: build.query({
-      query: ({ includeFavorites = false } = {}) => ({
+      query: ({ includeFavorites = false, anonymize = true } = {}) => ({
         url: '/users/me/export',
-        params: { includeFavorites },
+        params: { includeFavorites, anonymize },
       }),
     }),
     importData: build.mutation({
