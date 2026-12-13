@@ -7,6 +7,7 @@ import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
 import FavoriteButton from '../components/FavoriteButton'
 import IconImage from '../components/IconImage'
+import ProposalsSection from '../components/ProposalsSection'
 import ReviewsSection from '../components/ReviewsSection'
 import Spinner from '../components/Spinner'
 import StarRating from '../components/StarRating'
@@ -210,6 +211,8 @@ export default function RecipePage() {
           <p className="whitespace-pre-line text-slate-700 dark:text-slate-200">{recipe.sources}</p>
         </section>
       ) : null}
+
+      <ProposalsSection recipe={recipe} />
 
       <ReviewsSection
         key={`recipe-${recipe.id}`}

@@ -6,6 +6,7 @@ import {
   useGetRecipeQuery,
   useUpdateRecipeMutation,
 } from '../api/recipesApi'
+import { useCreateProposalMutation } from '../api/proposalsApi'
 import { useGetBookQuery, useGetBooksQuery } from '../api/booksApi'
 import { useGetCategoriesQuery } from '../api/dictionariesApi'
 import EmptyState from '../components/EmptyState'
@@ -45,16 +46,17 @@ function fieldClass(hasError) {
   return `input ${hasError ? 'input-invalid' : ''}`
 }
 
-export default function RecipeFormPage() {
+export default function RecipeFormPage({ propose = false }) {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
-  const isEdit = Boolean(id)
+  const isPropose = propose && Boolean(id)
+  const isEdit = Boolean(id) && !isPropose
   const navigate = useNavigate()
   const dispatch = useDispatch()
   const user = useCurrentUser()
 
   const urlBookId = searchParams.get('bookId') ?? ''
-  const recipeQuery = useGetRecipeQuery(id, { skip: !isEdit })
+  const recipeQuery = useGetRecipeQuery(id, { skip: !isEdit && !isPropose })
   const recipe = recipeQuery.data
 
   const [form, setForm] = useState(() => emptyRecipeForm(urlBookId))
@@ -62,6 +64,7 @@ export default function RecipeFormPage() {
   const [bookId, setBookId] = useState(urlBookId)
   const [error, setError] = useState('')
   const [errors, setErrors] = useState(EMPTY_ERRORS)
+  const [comment, setComment] = useState('')
 
   const { data: categories = [] } = useGetCategoriesQuery()
 
@@ -72,7 +75,7 @@ export default function RecipeFormPage() {
       sort: 'title,asc',
       ...(user?.role === 'ADMIN' ? {} : { authorId: user?.id }),
     },
-    { skip: isEdit || Boolean(urlBookId) || !user },
+    { skip: isEdit || isPropose || Boolean(urlBookId) || !user },
   )
   const books = booksQuery.data?.items ?? []
 
@@ -83,18 +86,20 @@ export default function RecipeFormPage() {
 
   const [createRecipe, { isLoading: isCreating }] = useCreateRecipeMutation()
   const [updateRecipe, { isLoading: isUpdating }] = useUpdateRecipeMutation()
-  const isSaving = isCreating || isUpdating
+  const [createProposal, { isLoading: isProposing }] = useCreateProposalMutation()
+  const isSaving = isCreating || isUpdating || isProposing
 
   // заполняем форму, когда рецепт загрузился
-  if (isEdit && recipe && !initial) {
+  if ((isEdit || isPropose) && recipe && !initial) {
     const next = recipeToForm(recipe)
     setForm(next)
     setInitial(recipeFormToPayload(next))
     setBookId(String(recipe.bookId ?? ''))
   }
 
-  const heading = isEdit ? 'Редактировать рецепт' : 'Новый рецепт'
-  const backTo = isEdit && recipe ? `/recipes/${id}` : bookId ? `/books/${bookId}` : '/'
+  const heading = isPropose ? 'Предложить изменения' : isEdit ? 'Редактировать рецепт' : 'Новый рецепт'
+  const backTo =
+    (isEdit || isPropose) && recipe ? `/recipes/${id}` : bookId ? `/books/${bookId}` : '/'
 
   useDocumentTitle(heading)
 
@@ -190,7 +195,12 @@ export default function RecipeFormPage() {
       return false
     }
 
-    setErrors(mapRecipeFieldErrors(fieldErrors, form))
+    // ошибки предложения приходят путями вида `payload.title`
+    const normalized = Object.fromEntries(
+      Object.entries(fieldErrors).map(([path, message]) => [path.replace(/^payload\./, ''), message]),
+    )
+
+    setErrors(mapRecipeFieldErrors(normalized, form))
     focusFirstInvalid()
     return true
   }
@@ -212,7 +222,7 @@ export default function RecipeFormPage() {
 
     const validation = validateRecipeForm(form)
 
-    if (!isEdit && !bookId) {
+    if (!isEdit && !isPropose && !bookId) {
       validation.fields.book = 'Выберите книгу, в которой будет рецепт'
     }
 
@@ -225,6 +235,29 @@ export default function RecipeFormPage() {
     setErrors(EMPTY_ERRORS)
 
     try {
+      if (isPropose) {
+        if (!comment.trim()) {
+          setError('Опишите, что и зачем хотите изменить')
+          return
+        }
+
+        const patch = buildPatch(initial ?? {}, recipeFormToPayload(form))
+
+        if (!Object.keys(patch).length) {
+          setError('Измените хотя бы одно поле рецепта — иначе предложение пустое')
+          return
+        }
+
+        const created = await createProposal({
+          recipeId: id,
+          comment: comment.trim(),
+          payload: patch,
+        }).unwrap()
+        dispatch(pushToast('Предложение отправлено'))
+        navigate(`/proposals/${created.id}`)
+        return
+      }
+
       if (isEdit) {
         const payload = recipeFormToPayload(form)
         const patch = buildPatch(initial ?? {}, payload)
@@ -250,11 +283,11 @@ export default function RecipeFormPage() {
     }
   }
 
-  if (isEdit && recipeQuery.isLoading) {
+  if ((isEdit || isPropose) && recipeQuery.isLoading) {
     return <Spinner />
   }
 
-  if (isEdit && recipeQuery.error) {
+  if ((isEdit || isPropose) && recipeQuery.error) {
     if (recipeQuery.error.status === 404) {
       return (
         <div className="card">
@@ -277,6 +310,38 @@ export default function RecipeFormPage() {
         <Link to="/" className="btn btn-secondary">
           Все книги
         </Link>
+      </div>
+    )
+  }
+
+  if (isPropose && recipe && canEdit(recipe, user)) {
+    return (
+      <div className="card">
+        <EmptyState
+          title="Рецепт можно менять напрямую"
+          description="Вы автор, администратор или со-автор с правом редактирования — предложение не нужно."
+          action={
+            <Link to={`/recipes/${id}/edit`} className="btn btn-secondary">
+              Редактировать рецепт
+            </Link>
+          }
+        />
+      </div>
+    )
+  }
+
+  if (isPropose && recipe && fixedBook && fixedBook.visibility !== 'PUBLIC') {
+    return (
+      <div className="card">
+        <EmptyState
+          title="Предложения принимаются только для публичных книг"
+          description="Эта книга приватная, поэтому предложить изменения нельзя."
+          action={
+            <Link to={`/recipes/${id}`} className="btn btn-secondary">
+              К рецепту
+            </Link>
+          }
+        />
       </div>
     )
   }
@@ -350,7 +415,7 @@ export default function RecipeFormPage() {
               </FormField>
             ) : null}
 
-            {isEdit ? (
+            {isEdit || isPropose ? (
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 Книга: {fixedBook?.title ?? `#${bookId}`} (перенести рецепт в другую книгу нельзя)
               </p>
@@ -676,6 +741,31 @@ export default function RecipeFormPage() {
           </div>
         </section>
 
+        {isPropose ? (
+          <section className="card">
+            <div className="card-body">
+              <FormField
+                label="Комментарий"
+                htmlFor="proposal-comment"
+                required
+                hint="Расскажите, что и зачем меняете: автору так проще оценить предложение"
+              >
+                <textarea
+                  id="proposal-comment"
+                  className="input"
+                  rows={4}
+                  maxLength={2000}
+                  value={comment}
+                  onChange={(event) => {
+                    setComment(event.target.value)
+                    setError('')
+                  }}
+                />
+              </FormField>
+            </div>
+          </section>
+        ) : null}
+
         {error ? (
           <p
             role="alert"
@@ -687,7 +777,15 @@ export default function RecipeFormPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" className="btn btn-primary" disabled={isSaving}>
-            {isSaving ? 'Сохраняем…' : isEdit ? 'Сохранить' : 'Создать рецепт'}
+            {isSaving
+              ? isPropose
+                ? 'Отправляем…'
+                : 'Сохраняем…'
+              : isPropose
+                ? 'Отправить предложение'
+                : isEdit
+                  ? 'Сохранить'
+                  : 'Создать рецепт'}
           </button>
           <Link to={backTo} className="btn btn-secondary">
             Отмена
