@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDeleteBookMutation, useForkBookMutation, useGetBookQuery } from '../api/booksApi'
 import { useGetRecipesQuery } from '../api/recipesApi'
 import ConfirmDialog from '../components/ConfirmDialog'
+import CollaboratorsSection from '../components/CollaboratorsSection'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
 import FavoriteButton from '../components/FavoriteButton'
@@ -271,6 +272,8 @@ export default function BookPage() {
           </div>
         </aside>
       </div>
+
+      <CollaboratorsSection book={book} />
 
       <ReviewsSection
         key={`book-${book.id}`}
