@@ -2,6 +2,7 @@ package hexletstd.mypet.receiptbook.dto.export;
 
 import hexletstd.mypet.receiptbook.model.enums.Cuisine;
 import hexletstd.mypet.receiptbook.model.enums.Difficulty;
+import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -18,6 +19,7 @@ public class ExportRecipeDTO {
 	private String category;
 	private Difficulty difficulty;
 	private Cuisine cuisine;
+	private FontFamily fontFamily;
 	private Integer portions;
 	private Integer calories;
 	private int time;

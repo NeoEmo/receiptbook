@@ -18,6 +18,11 @@ app:
     upload-dir: ${java.io.tmpdir}/receiptbook-test-uploads
   rate-limit:
     enabled: false
+  mail:
+    duplicate-to-mailpit: false
+    fallback-to-mailpit: false
+    mailpit:
+      enabled: false
   auth:
     email-verification-enabled: false
 

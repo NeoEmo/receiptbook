@@ -64,6 +64,22 @@ public class ReviewService {
 		);
 	}
 
+	/**
+	 * Возвращает отзыв текущего пользователя на книгу.
+	 *
+	 * @param bookId идентификатор книги
+	 * @param currentUser текущий пользователь
+	 * @return отзыв
+	 */
+	public ReviewDTO findMyBookReview(Long bookId, User currentUser) {
+		Book book = findBook(bookId);
+		requirePublic(book);
+		return bookReviewRepository
+			.findByBookIdAndAuthorId(bookId, currentUser.getId())
+		 .map(this::toDTO)
+		 .orElseThrow(() -> new ResourceNotFoundException("Review not found"));
+	}
+
 	@Transactional
 	public ReviewDTO createBookReview(Long bookId, ReviewCreateDTO dto, User currentUser) {
 		Book book = findBook(bookId);
@@ -116,6 +132,22 @@ public class ReviewService {
 				pageable.getPageSize(),
 				reviews.getTotalElements()
 		);
+	}
+
+	/**
+	 * Возвращает отзыв текущего пользователя на рецепт.
+	 *
+	 * @param recipeId идентификатор рецепта
+	 * @param currentUser текущий пользователь
+	 * @return отзыв
+	 */
+	public ReviewDTO findMyRecipeReview(Long recipeId, User currentUser) {
+		Recipe recipe = findRecipe(recipeId);
+		requirePublic(recipe.getBook());
+		return recipeReviewRepository
+			.findByRecipeIdAndAuthorId(recipeId, currentUser.getId())
+		 .map(this::toDTO)
+		 .orElseThrow(() -> new ResourceNotFoundException("Review not found"));
 	}
 
 	@Transactional

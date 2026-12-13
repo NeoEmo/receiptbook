@@ -42,6 +42,11 @@ public class ReviewController {
 		return ResponseEntity.ok(reviewService.findBookReviews(bookId, page, size));
 	}
 
+	@GetMapping("/books/{bookId}/reviews/mine")
+	public ResponseEntity<ReviewDTO> findMyBookReview(@PathVariable Long bookId) {
+		return ResponseEntity.ok(reviewService.findMyBookReview(bookId, currentUser.require()));
+	}
+
 	@PostMapping("/books/{bookId}/reviews")
 	public ResponseEntity<ReviewDTO> createBookReview(
 			@PathVariable Long bookId,
@@ -73,6 +78,11 @@ public class ReviewController {
 			@RequestParam(defaultValue = "20") int size
 	) {
 		return ResponseEntity.ok(reviewService.findRecipeReviews(recipeId, page, size));
+	}
+
+	@GetMapping("/recipes/{recipeId}/reviews/mine")
+	public ResponseEntity<ReviewDTO> findMyRecipeReview(@PathVariable Long recipeId) {
+		return ResponseEntity.ok(reviewService.findMyRecipeReview(recipeId, currentUser.require()));
 	}
 
 	@PostMapping("/recipes/{recipeId}/reviews")

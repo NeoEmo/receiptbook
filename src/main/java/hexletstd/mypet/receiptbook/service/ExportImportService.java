@@ -21,6 +21,7 @@ import hexletstd.mypet.receiptbook.model.User;
 import hexletstd.mypet.receiptbook.model.enums.BookVisibility;
 import hexletstd.mypet.receiptbook.model.enums.Cuisine;
 import hexletstd.mypet.receiptbook.model.enums.Difficulty;
+import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import hexletstd.mypet.receiptbook.model.enums.Role;
 import hexletstd.mypet.receiptbook.model.enums.Unit;
 import hexletstd.mypet.receiptbook.repository.BookFavoriteRepository;
@@ -140,6 +141,7 @@ public class ExportImportService {
 		dto.setTitle(book.getTitle());
 		dto.setDescription(book.getDescription());
 		dto.setVisibility(book.getVisibility());
+		dto.setFontFamily(book.getFontFamily());
 		dto.setFavorite(favoriteBookIds.contains(book.getId()));
 		dto.setTags(book.getTags().stream().map(Tag::getTitle).toList());
 		List<Recipe> recipes = new ArrayList<>(book.getRecipes());
@@ -158,6 +160,7 @@ public class ExportImportService {
 		dto.setCategory(recipe.getCategory() == null ? null : recipe.getCategory().getName());
 		dto.setDifficulty(recipe.getDifficulty());
 		dto.setCuisine(recipe.getCuisine());
+		dto.setFontFamily(recipe.getFontFamily());
 		dto.setPortions(recipe.getPortions());
 		dto.setCalories(recipe.getCalories());
 		dto.setTime(recipe.getTime());
@@ -248,6 +251,7 @@ public class ExportImportService {
 		book.setTitle(title);
 		book.setDescription(dto.getDescription());
 		book.setVisibility(dto.getVisibility() == null ? BookVisibility.PRIVATE : dto.getVisibility());
+		book.setFontFamily(dto.getFontFamily() == null ? FontFamily.DEFAULT : dto.getFontFamily());
 		book.setAuthor(user);
 		book.setCreatedById(user.getId());
 		book.setUpdatedById(user.getId());
@@ -289,6 +293,7 @@ public class ExportImportService {
 		recipe.setCategory(resolveCategory(dto.getCategory(), user, result));
 		recipe.setDifficulty(dto.getDifficulty() == null ? Difficulty.UNKNOWN : dto.getDifficulty());
 		recipe.setCuisine(dto.getCuisine() == null ? Cuisine.UNKNOWN : dto.getCuisine());
+		recipe.setFontFamily(dto.getFontFamily() == null ? FontFamily.DEFAULT : dto.getFontFamily());
 		recipe.setPortions(dto.getPortions());
 		recipe.setCalories(dto.getCalories());
 		recipe.setTime(Math.max(dto.getTime(), 1));

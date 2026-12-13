@@ -6,6 +6,7 @@ import hexletstd.mypet.receiptbook.dto.book.BookPatchDTO;
 import hexletstd.mypet.receiptbook.model.Book;
 import hexletstd.mypet.receiptbook.model.Tag;
 import hexletstd.mypet.receiptbook.model.enums.BookVisibility;
+import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import hexletstd.mypet.receiptbook.repository.TagRepository;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,6 +69,9 @@ public abstract class BookMapper {
 	protected void defaultVisibility(@MappingTarget Book book) {
 		if (book.getVisibility() == null) {
 			book.setVisibility(BookVisibility.PRIVATE);
+		}
+		if (book.getFontFamily() == null) {
+			book.setFontFamily(FontFamily.DEFAULT);
 		}
 	}
 

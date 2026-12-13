@@ -9,8 +9,21 @@ services:
       SPRING_DATASOURCE_URL: jdbc:h2:file:/app/data/receiptbook;DB_CLOSE_ON_EXIT=FALSE
       APP_STORAGE_DIR: /app/uploads
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      SPRING_MAIL_HOST: mailpit
-      SPRING_MAIL_PORT: 1025
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-mailpit}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-1025}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      SPRING_MAIL_AUTH: ${SPRING_MAIL_AUTH:-false}
+      SPRING_MAIL_STARTTLS: ${SPRING_MAIL_STARTTLS:-false}
+      SPRING_MAIL_SSL_ENABLE: ${SPRING_MAIL_SSL_ENABLE:-false}
+      APP_MAIL_FROM: ${APP_MAIL_FROM:-noreply@receiptbook.local}
+      APP_MAIL_MAILPIT_ENABLED: "true"
+      APP_MAIL_MAILPIT_HOST: mailpit
+      APP_MAIL_MAILPIT_PORT: "1025"
+      APP_MAILPIT_PUBLIC_URL: ${APP_MAILPIT_PUBLIC_URL:-http://localhost:8025}
+      APP_MAIL_DUPLICATE_TO_MAILPIT: ${APP_MAIL_DUPLICATE_TO_MAILPIT:-true}
+      APP_MAIL_FALLBACK_TO_MAILPIT: ${APP_MAIL_FALLBACK_TO_MAILPIT:-true}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
     volumes:
       - ./.secrets:/app/.secrets:ro
       - receiptbook-data:/app/data

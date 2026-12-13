@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import hexletstd.mypet.receiptbook.dto.tag.TagDTO;
 import hexletstd.mypet.receiptbook.model.enums.BookVisibility;
+import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.Getter;
@@ -22,6 +23,7 @@ public class BookDTO {
 	private List<TagDTO> tags;
 	private long recipeCount;
 	private String iconUrl;
+	private FontFamily fontFamily;
 	private boolean canEdit;
 	private boolean canDelete;
 	private boolean canManageCollaborators;

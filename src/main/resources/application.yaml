@@ -17,6 +17,7 @@ spring:
     properties:
       mail.smtp.auth: ${SPRING_MAIL_AUTH:false}
       mail.smtp.starttls.enable: ${SPRING_MAIL_STARTTLS:false}
+      mail.smtp.ssl.enable: ${SPRING_MAIL_SSL_ENABLE:false}
 
 management:
   endpoints:
@@ -36,6 +37,14 @@ rsa:
   public-key: file:${JWT_PUBLIC_KEY_PATH:.secrets/jwt_public_key}
 
 app:
+  mail:
+    duplicate-to-mailpit: ${APP_MAIL_DUPLICATE_TO_MAILPIT:true}
+    fallback-to-mailpit: ${APP_MAIL_FALLBACK_TO_MAILPIT:true}
+    mailpit:
+      enabled: ${APP_MAIL_MAILPIT_ENABLED:false}
+      host: ${APP_MAIL_MAILPIT_HOST:localhost}
+      port: ${APP_MAIL_MAILPIT_PORT:1025}
+      public-url: ${APP_MAILPIT_PUBLIC_URL:http://localhost:8025}
   storage:
     upload-dir: ${APP_STORAGE_DIR:${user.home}/.receiptbook/uploads}
     max-size-bytes: 5242880

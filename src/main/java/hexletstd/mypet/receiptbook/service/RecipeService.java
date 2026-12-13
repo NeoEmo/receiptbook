@@ -167,7 +167,7 @@ public class RecipeService {
 	public void delete(Long id, User currentUser) {
 		Recipe recipe = findEntity(id);
 		bookAccess.checkDelete(recipe.getBook(), currentUser);
-		fileStorageService.deleteRecipeIcon(id);
+		fileStorageService.deleteByUrl(recipe.getIconUrl());
 		recipeRepository.delete(recipe);
 	}
 
@@ -183,8 +183,10 @@ public class RecipeService {
 	public RecipeDTO updateIcon(Long id, MultipartFile file, User currentUser) {
 		Recipe recipe = findEntity(id);
 		bookAccess.checkWrite(recipe.getBook(), currentUser);
-		recipe.setIconUrl(fileStorageService.storeRecipeIcon(id, file));
+		String oldIconUrl = recipe.getIconUrl();
+		recipe.setIconUrl(fileStorageService.storeImage(file));
 		recipe.setUpdatedById(currentUser.getId());
+		fileStorageService.deleteByUrl(oldIconUrl);
 		RecipeDTO result = recipeMapper.toDTO(recipe);
 		result.setFavorite(!favoriteService.favoriteRecipeIds(currentUser, List.of(id)).isEmpty());
 		applyPermissions(result, recipe, currentUser, bookAccess.permissions(recipe.getBook(), currentUser));
@@ -203,7 +205,7 @@ public class RecipeService {
 	public RecipeDTO deleteIcon(Long id, User currentUser) {
 		Recipe recipe = findEntity(id);
 		bookAccess.checkWrite(recipe.getBook(), currentUser);
-		fileStorageService.deleteRecipeIcon(id);
+		fileStorageService.deleteByUrl(recipe.getIconUrl());
 		recipe.setIconUrl(null);
 		recipe.setUpdatedById(currentUser.getId());
 		RecipeDTO result = recipeMapper.toDTO(recipe);
@@ -224,7 +226,7 @@ public class RecipeService {
 		Recipe recipe = findEntity(id);
 		bookAccess.checkRead(recipe.getBook(), currentUser);
 		return fileStorageService
-			.findRecipeIcon(id)
+			.findByUrl(recipe.getIconUrl())
 		 .orElseThrow(() -> new ResourceNotFoundException("Recipe icon not found"));
 	}
 

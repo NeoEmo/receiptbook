@@ -4,6 +4,7 @@ import hexletstd.mypet.receiptbook.dto.ingredient.IngredientCreateDTO;
 import hexletstd.mypet.receiptbook.dto.ingredient.IngredientDTO;
 import hexletstd.mypet.receiptbook.exceptions.BadRequestException;
 import hexletstd.mypet.receiptbook.exceptions.ResourceAlreadyExistsException;
+import hexletstd.mypet.receiptbook.exceptions.ResourceNotFoundException;
 import hexletstd.mypet.receiptbook.mapper.IngredientMapper;
 import hexletstd.mypet.receiptbook.model.Ingredient;
 import hexletstd.mypet.receiptbook.repository.IngredientRepository;
@@ -33,6 +34,19 @@ public class IngredientService {
 			return ingredientMapper.toDTOList(ingredientRepository.findAll(pageable).getContent());
 		}
 		return ingredientMapper.toDTOList(ingredientRepository.search(LikePattern.contains(q), pageable));
+	}
+
+	/**
+	 * Возвращает ингредиент по идентификатору.
+	 *
+	 * @param id идентификатор
+	 * @return DTO ингредиента
+	 */
+	public IngredientDTO findById(Long id) {
+		return ingredientRepository
+			.findById(id)
+		 .map(ingredientMapper::toDTO)
+		 .orElseThrow(() -> new ResourceNotFoundException("Ingredient with id " + id + " not found"));
 	}
 
 	@Transactional

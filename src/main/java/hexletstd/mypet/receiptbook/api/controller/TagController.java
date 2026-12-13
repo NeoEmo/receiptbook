@@ -2,6 +2,7 @@ package hexletstd.mypet.receiptbook.api.controller;
 
 import hexletstd.mypet.receiptbook.dto.tag.TagCreateDTO;
 import hexletstd.mypet.receiptbook.dto.tag.TagDTO;
+import hexletstd.mypet.receiptbook.security.CurrentUser;
 import hexletstd.mypet.receiptbook.service.TagService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -20,9 +21,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequestMapping("/api/tags")
 public class TagController {
 	private final TagService tagService;
+	private final CurrentUser currentUser;
 
-	public TagController(TagService tagService) {
+	public TagController(TagService tagService, CurrentUser currentUser) {
 		this.tagService = tagService;
+		this.currentUser = currentUser;
 	}
 
 	@GetMapping
@@ -30,7 +33,7 @@ public class TagController {
 			@RequestParam(defaultValue = "") String q,
 			@RequestParam(defaultValue = "20") int limit
 	) {
-		return ResponseEntity.ok(tagService.search(q, limit));
+		return ResponseEntity.ok(tagService.search(q, limit, currentUser.getOrNull()));
 	}
 
 	/**
@@ -41,7 +44,7 @@ public class TagController {
 	 */
 	@GetMapping("/{id}")
 	public ResponseEntity<TagDTO> findById(@PathVariable Long id) {
-		return ResponseEntity.ok(tagService.findById(id));
+		return ResponseEntity.ok(tagService.findById(id, currentUser.getOrNull()));
 	}
 
 	@PostMapping

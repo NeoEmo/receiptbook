@@ -159,7 +159,7 @@ public class BookService {
 	public void delete(Long id, User currentUser) {
 		Book book = findEntity(id);
 		bookAccess.checkDelete(book, currentUser);
-		fileStorageService.deleteBookIcon(id);
+		fileStorageService.deleteByUrl(book.getIconUrl());
 		bookRepository.delete(book);
 	}
 
@@ -175,8 +175,10 @@ public class BookService {
 	public BookDTO updateIcon(Long id, MultipartFile file, User currentUser) {
 		Book book = findEntity(id);
 		bookAccess.checkWrite(book, currentUser);
-		book.setIconUrl(fileStorageService.storeBookIcon(id, file));
+		String oldIconUrl = book.getIconUrl();
+		book.setIconUrl(fileStorageService.storeImage(file));
 		book.setUpdatedById(currentUser.getId());
+		fileStorageService.deleteByUrl(oldIconUrl);
 		BookDTO result = toDto(book);
 		result.setFavorite(!favoriteService.favoriteBookIds(currentUser, List.of(id)).isEmpty());
 		applyPermissions(result, book, currentUser, bookAccess.permissions(book, currentUser));
@@ -195,7 +197,7 @@ public class BookService {
 	public BookDTO deleteIcon(Long id, User currentUser) {
 		Book book = findEntity(id);
 		bookAccess.checkWrite(book, currentUser);
-		fileStorageService.deleteBookIcon(id);
+		fileStorageService.deleteByUrl(book.getIconUrl());
 		book.setIconUrl(null);
 		book.setUpdatedById(currentUser.getId());
 		BookDTO result = toDto(book);
@@ -216,7 +218,7 @@ public class BookService {
 		Book book = findEntity(id);
 		bookAccess.checkRead(book, currentUser);
 		return fileStorageService
-			.findBookIcon(id)
+			.findByUrl(book.getIconUrl())
 		 .orElseThrow(() -> new ResourceNotFoundException("Book icon not found"));
 	}
 
@@ -239,6 +241,7 @@ public class BookService {
 		fork.setTitle(source.getTitle());
 		fork.setDescription(source.getDescription());
 		fork.setVisibility(BookVisibility.PRIVATE);
+		fork.setFontFamily(source.getFontFamily());
 		fork.setAuthor(author);
 		fork.setTags(new ArrayList<>(source.getTags()));
 		fork.setForkedFrom(source);
@@ -275,6 +278,7 @@ public class BookService {
 		recipe.setSources(source.getSources());
 		recipe.setBook(book);
 		recipe.setCuisine(source.getCuisine());
+		recipe.setFontFamily(source.getFontFamily());
 		recipe.setTags(new ArrayList<>(source.getTags()));
 		recipe.setRating(0);
 

@@ -69,27 +69,41 @@ class Stage6IntegrationTest {
 		long recipeId = createRecipe(ownerToken, publicBookId, "Рецепт с иконкой");
 
 		byte[] png = pngBytes();
-		mockMvc
+		MvcResult uploaded = mockMvc
 			.perform(MockMvcRequestBuilders
 		 	.multipart("/api/books/{id}/icon", publicBookId)
 		  .file(new MockMultipartFile("file", "icon.png", "image/png", png))
 		  .header("Authorization", "Bearer " + ownerToken)
 		 )
 		 .andExpect(MockMvcResultMatchers.status().isOk())
-		 .andExpect(MockMvcResultMatchers.jsonPath("$.iconUrl").value("/api/books/" + publicBookId + "/icon"));
+		 .andReturn();
+		String publicIconUrl = read(uploaded).get("iconUrl").asText();
+		Assertions.assertTrue(publicIconUrl.startsWith("/api/files/"));
+
+		mockMvc
+			.perform(MockMvcRequestBuilders.get(publicIconUrl))
+		 .andExpect(MockMvcResultMatchers.status().isOk())
+		 .andExpect(MockMvcResultMatchers.content().contentType("image/png"));
 
 		mockMvc
 			.perform(MockMvcRequestBuilders.get("/api/books/{id}/icon", publicBookId))
 		 .andExpect(MockMvcResultMatchers.status().isOk())
 		 .andExpect(MockMvcResultMatchers.content().contentType("image/png"));
 
-		mockMvc
+		MvcResult replaced = mockMvc
 			.perform(MockMvcRequestBuilders
 		 	.multipart("/api/books/{id}/icon", publicBookId)
 		  .file(new MockMultipartFile("file", "icon.png", "image/png", png))
 		  .header("Authorization", "Bearer " + ownerToken)
 		 )
-		 .andExpect(MockMvcResultMatchers.status().isOk());
+		 .andExpect(MockMvcResultMatchers.status().isOk())
+		 .andReturn();
+		String replacedIconUrl = read(replaced).get("iconUrl").asText();
+		Assertions.assertNotEquals(publicIconUrl, replacedIconUrl);
+		mockMvc
+			.perform(MockMvcRequestBuilders.get(publicIconUrl))
+		 .andExpect(MockMvcResultMatchers.status().isNotFound());
+		publicIconUrl = replacedIconUrl;
 
 		mockMvc
 			.perform(MockMvcRequestBuilders
@@ -122,14 +136,20 @@ class Stage6IntegrationTest {
 		 )
 		 .andExpect(MockMvcResultMatchers.status().isForbidden());
 
-		mockMvc
+		MvcResult recipeIcon = mockMvc
 			.perform(MockMvcRequestBuilders
 		 	.multipart("/api/recipes/{id}/icon", recipeId)
 		  .file(new MockMultipartFile("file", "icon.png", "image/png", png))
 		  .header("Authorization", "Bearer " + ownerToken)
 		 )
 		 .andExpect(MockMvcResultMatchers.status().isOk())
-		 .andExpect(MockMvcResultMatchers.jsonPath("$.iconUrl").value("/api/recipes/" + recipeId + "/icon"));
+		 .andReturn();
+		String recipeIconUrl = read(recipeIcon).get("iconUrl").asText();
+		Assertions.assertTrue(recipeIconUrl.startsWith("/api/files/"));
+
+		mockMvc
+			.perform(MockMvcRequestBuilders.get(recipeIconUrl))
+		 .andExpect(MockMvcResultMatchers.status().isOk());
 
 		mockMvc
 			.perform(MockMvcRequestBuilders.get("/api/recipes/{id}/icon", recipeId))
@@ -142,6 +162,10 @@ class Stage6IntegrationTest {
 		 )
 		 .andExpect(MockMvcResultMatchers.status().isOk())
 		 .andExpect(MockMvcResultMatchers.jsonPath("$.iconUrl").doesNotExist());
+
+		mockMvc
+			.perform(MockMvcRequestBuilders.get(publicIconUrl))
+		 .andExpect(MockMvcResultMatchers.status().isNotFound());
 
 		mockMvc
 			.perform(MockMvcRequestBuilders.get("/api/books/{id}/icon", publicBookId))

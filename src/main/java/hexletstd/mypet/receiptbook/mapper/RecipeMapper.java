@@ -13,6 +13,7 @@ import hexletstd.mypet.receiptbook.model.Step;
 import hexletstd.mypet.receiptbook.model.Tag;
 import hexletstd.mypet.receiptbook.model.enums.Cuisine;
 import hexletstd.mypet.receiptbook.model.enums.Difficulty;
+import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import hexletstd.mypet.receiptbook.repository.TagRepository;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -100,6 +101,9 @@ public abstract class RecipeMapper {
 		}
 		if (recipe.getTags() == null) {
 			recipe.setTags(new ArrayList<>());
+		}
+		if (recipe.getFontFamily() == null) {
+			recipe.setFontFamily(FontFamily.DEFAULT);
 		}
 		if (recipe.getSteps() == null) {
 			recipe.setSteps(new ArrayList<>());

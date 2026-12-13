@@ -2,6 +2,7 @@ package hexletstd.mypet.receiptbook.model;
 
 import hexletstd.mypet.receiptbook.model.enums.Cuisine;
 import hexletstd.mypet.receiptbook.model.enums.Difficulty;
+import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -162,6 +163,12 @@ public class Recipe extends SuperObject {
 	 */
 	@Enumerated(EnumType.STRING)
 	private Cuisine cuisine = Cuisine.UNKNOWN;
+	/**
+	 * Шрифт оформления рецепта.
+	 */
+	@Enumerated(EnumType.STRING)
+	@Column(name = "font_family", nullable = false, length = 16)
+	private FontFamily fontFamily = FontFamily.DEFAULT;
 	/**
 	 * Версия сущности для оптимистичной блокировки.
 	 */

@@ -39,6 +39,14 @@ services:
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
       SPRING_MAIL_AUTH: ${SPRING_MAIL_AUTH:-false}
       SPRING_MAIL_STARTTLS: ${SPRING_MAIL_STARTTLS:-false}
+      SPRING_MAIL_SSL_ENABLE: ${SPRING_MAIL_SSL_ENABLE:-false}
+      APP_MAIL_FROM: ${APP_MAIL_FROM:-noreply@receiptbook.local}
+      APP_MAIL_MAILPIT_ENABLED: ${APP_MAIL_MAILPIT_ENABLED:-false}
+      APP_MAIL_MAILPIT_HOST: ${APP_MAIL_MAILPIT_HOST:-mailpit}
+      APP_MAIL_MAILPIT_PORT: ${APP_MAIL_MAILPIT_PORT:-1025}
+      APP_MAILPIT_PUBLIC_URL: ${APP_MAILPIT_PUBLIC_URL:-http://localhost:8025}
+      APP_MAIL_DUPLICATE_TO_MAILPIT: ${APP_MAIL_DUPLICATE_TO_MAILPIT:-false}
+      APP_MAIL_FALLBACK_TO_MAILPIT: ${APP_MAIL_FALLBACK_TO_MAILPIT:-false}
     volumes:
       - ./.secrets:/app/.secrets:ro
       - receiptbook-web-uploads:/app/uploads

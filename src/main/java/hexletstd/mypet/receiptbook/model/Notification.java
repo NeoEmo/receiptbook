@@ -1,5 +1,6 @@
 package hexletstd.mypet.receiptbook.model;
 
+import hexletstd.mypet.receiptbook.model.enums.NotificationTargetType;
 import hexletstd.mypet.receiptbook.model.enums.NotificationType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -33,6 +34,11 @@ public class Notification extends SuperObject {
 	private NotificationType type;
 	@Column(nullable = false, length = 4000)
 	private String payload;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "target_type", length = 32)
+	private NotificationTargetType targetType;
+	@Column(name = "target_id")
+	private Long targetId;
 	@CreatedDate
 	private Instant createdAt;
 	private Instant readAt;

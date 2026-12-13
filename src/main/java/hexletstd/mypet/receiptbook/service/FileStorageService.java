@@ -10,6 +10,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -19,6 +22,11 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Service
 public class FileStorageService {
+	private static final Pattern FILE_URL =
+			Pattern.compile("^.*/api/files/([0-9a-fA-F-]{36}\\.(?:png|jpg|webp))$");
+	private static final Pattern BOOK_ICON_URL = Pattern.compile("^.*/api/books/(\\d+)/icon$");
+	private static final Pattern RECIPE_ICON_URL = Pattern.compile("^.*/api/recipes/(\\d+)/icon$");
+	private static final Pattern FILE_NAME = Pattern.compile("[0-9a-fA-F-]{36}\\.(?:png|jpg|webp)");
 	private final Path root;
 	private final StorageProperties properties;
 
@@ -29,68 +37,94 @@ public class FileStorageService {
 	}
 
 	/**
-	 * Сохраняет иконку книги.
+	 * Сохраняет изображение и возвращает публичный URL.
 	 *
-	 * @param bookId идентификатор книги
 	 * @param file изображение
-	 * @return URL иконки
+	 * @return URL файла
 	 */
-	public String storeBookIcon(Long bookId, MultipartFile file) {
-		store("book-" + bookId, file);
-		return "/api/books/" + bookId + "/icon";
+	public String storeImage(MultipartFile file) {
+		ImageType type = validateAndDetect(file);
+		String filename = UUID.randomUUID() + "." + type.extension();
+		Path target = root.resolve(filename).normalize();
+		if (!target.startsWith(root)) {
+			throw new BadRequestException("Invalid file name");
+		}
+		try (InputStream input = file.getInputStream()) {
+			Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException e) {
+			throw new IllegalStateException("Failed to store image", e);
+		}
+		return "/api/files/" + filename;
 	}
 
 	/**
-	 * Сохраняет иконку рецепта.
+	 * Находит файл по публичному URL, включая старые URL иконок.
 	 *
-	 * @param recipeId идентификатор рецепта
-	 * @param file изображение
-	 * @return URL иконки
-	 */
-	public String storeRecipeIcon(Long recipeId, MultipartFile file) {
-		store("recipe-" + recipeId, file);
-		return "/api/recipes/" + recipeId + "/icon";
-	}
-
-	/**
-	 * Находит иконку книги.
-	 *
-	 * @param bookId идентификатор книги
+	 * @param url URL из DTO
 	 * @return файл или пусто
 	 */
-	public Optional<StoredFile> findBookIcon(Long bookId) {
-		return find("book-" + bookId);
+	public Optional<StoredFile> findByUrl(String url) {
+		if (url == null || url.isBlank()) {
+			return Optional.empty();
+		}
+		Matcher fileMatcher = FILE_URL.matcher(url);
+		if (fileMatcher.matches()) {
+			return findByFilename(fileMatcher.group(1));
+		}
+		Matcher bookMatcher = BOOK_ICON_URL.matcher(url);
+		if (bookMatcher.matches()) {
+			return findPrefix("book-" + bookMatcher.group(1));
+		}
+		Matcher recipeMatcher = RECIPE_ICON_URL.matcher(url);
+		if (recipeMatcher.matches()) {
+			return findPrefix("recipe-" + recipeMatcher.group(1));
+		}
+		return Optional.empty();
 	}
 
 	/**
-	 * Находит иконку рецепта.
+	 * Находит файл по имени.
 	 *
-	 * @param recipeId идентификатор рецепта
+	 * @param filename имя файла
 	 * @return файл или пусто
 	 */
-	public Optional<StoredFile> findRecipeIcon(Long recipeId) {
-		return find("recipe-" + recipeId);
+	public Optional<StoredFile> findByFilename(String filename) {
+		if (filename == null || !FILE_NAME.matcher(filename).matches()) {
+			return Optional.empty();
+		}
+		Path path = root.resolve(filename).normalize();
+		if (!path.startsWith(root) || !Files.isRegularFile(path)) {
+			return Optional.empty();
+		}
+		return Optional.of(new StoredFile(path, contentType(path)));
 	}
 
 	/**
-	 * Удаляет иконку книги.
+	 * Удаляет файл по URL, включая старые URL иконок.
 	 *
-	 * @param bookId идентификатор книги
+	 * @param url URL из DTO
 	 */
-	public void deleteBookIcon(Long bookId) {
-		delete("book-" + bookId);
+	public void deleteByUrl(String url) {
+		if (url == null || url.isBlank()) {
+			return;
+		}
+		Matcher fileMatcher = FILE_URL.matcher(url);
+		if (fileMatcher.matches()) {
+			deleteFilename(fileMatcher.group(1));
+			return;
+		}
+		Matcher bookMatcher = BOOK_ICON_URL.matcher(url);
+		if (bookMatcher.matches()) {
+			deletePrefix("book-" + bookMatcher.group(1));
+			return;
+		}
+		Matcher recipeMatcher = RECIPE_ICON_URL.matcher(url);
+		if (recipeMatcher.matches()) {
+			deletePrefix("recipe-" + recipeMatcher.group(1));
+		}
 	}
 
-	/**
-	 * Удаляет иконку рецепта.
-	 *
-	 * @param recipeId идентификатор рецепта
-	 */
-	public void deleteRecipeIcon(Long recipeId) {
-		delete("recipe-" + recipeId);
-	}
-
-	private void store(String baseName, MultipartFile file) {
+	private ImageType validateAndDetect(MultipartFile file) {
 		if (file == null || file.isEmpty()) {
 			throw new BadRequestException("Image file is required");
 		}
@@ -105,16 +139,7 @@ public class FileStorageService {
 		}
 		ImageType type = detectType(bytes);
 		validateDimensions(bytes, type);
-		delete(baseName);
-		Path target = root.resolve(baseName + "." + type.extension()).normalize();
-		if (!target.startsWith(root)) {
-			throw new BadRequestException("Invalid file name");
-		}
-		try {
-			Files.copy(new ByteArrayInputStream(bytes), target, StandardCopyOption.REPLACE_EXISTING);
-		} catch (IOException e) {
-			throw new IllegalStateException("Failed to store image", e);
-		}
+		return type;
 	}
 
 	private void validateDimensions(byte[] bytes, ImageType type) {
@@ -167,7 +192,7 @@ public class FileStorageService {
 		throw new BadRequestException("Only PNG, JPEG and WebP images are supported");
 	}
 
-	private Optional<StoredFile> find(String baseName) {
+	private Optional<StoredFile> findPrefix(String baseName) {
 		try (var files = Files.list(root)) {
 			return files
 				.filter(path -> path.getFileName().toString().startsWith(baseName + "."))
@@ -178,7 +203,22 @@ public class FileStorageService {
 		}
 	}
 
-	private void delete(String baseName) {
+	private void deleteFilename(String filename) {
+		if (!FILE_NAME.matcher(filename).matches()) {
+			return;
+		}
+		Path path = root.resolve(filename).normalize();
+		if (!path.startsWith(root)) {
+			return;
+		}
+		try {
+			Files.deleteIfExists(path);
+		} catch (IOException e) {
+			throw new IllegalStateException("Failed to delete stored file", e);
+		}
+	}
+
+	private void deletePrefix(String baseName) {
 		try (var files = Files.list(root)) {
 			files
 				.filter(path -> path.getFileName().toString().startsWith(baseName + "."))

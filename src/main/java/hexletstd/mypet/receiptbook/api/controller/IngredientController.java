@@ -8,6 +8,7 @@ import java.net.URI;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,6 +31,17 @@ public class IngredientController {
 			@RequestParam(defaultValue = "20") int limit
 	) {
 		return ResponseEntity.ok(ingredientService.search(q, limit));
+	}
+
+	/**
+	 * Возвращает ингредиент по идентификатору.
+	 *
+	 * @param id идентификатор
+	 * @return DTO ингредиента
+	 */
+	@GetMapping("/{id}")
+	public ResponseEntity<IngredientDTO> findById(@PathVariable Long id) {
+		return ResponseEntity.ok(ingredientService.findById(id));
 	}
 
 	@PostMapping

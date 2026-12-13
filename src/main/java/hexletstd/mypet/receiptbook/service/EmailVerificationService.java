@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,18 +26,18 @@ public class EmailVerificationService {
 	private static final SecureRandom RANDOM = new SecureRandom();
 	private final EmailVerificationTokenRepository tokenRepository;
 	private final UserRepository userRepository;
-	private final JavaMailSender mailSender;
+	private final MailDeliveryService mailDeliveryService;
 	private final AuthProperties authProperties;
 
 	public EmailVerificationService(
 			EmailVerificationTokenRepository tokenRepository,
 			UserRepository userRepository,
-			JavaMailSender mailSender,
+			MailDeliveryService mailDeliveryService,
 			AuthProperties authProperties
 	) {
 		this.tokenRepository = tokenRepository;
 		this.userRepository = userRepository;
-		this.mailSender = mailSender;
+		this.mailDeliveryService = mailDeliveryService;
 		this.authProperties = authProperties;
 	}
 
@@ -67,7 +66,7 @@ public class EmailVerificationService {
 		message.setText(
 				"Подтвердите email: " + authProperties.getAppBaseUrl() + "/verify-email?token=" + rawToken
 		);
-		mailSender.send(message);
+		mailDeliveryService.send(message);
 	}
 
 	/**

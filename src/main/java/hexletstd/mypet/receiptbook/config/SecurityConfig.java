@@ -60,7 +60,13 @@ public class SecurityConfig {
 				  "/tags/**",
 				  "/login",
 				  "/register",
-				  "/profile"
+				  "/profile",
+				  "/verify-email",
+				  "/favorites",
+				  "/notifications",
+				  "/settings",
+				  "/proposals/**",
+				  "/admin/**"
 		  )
 		  .permitAll()
 		  .requestMatchers(
@@ -75,7 +81,13 @@ public class SecurityConfig {
 				  "/tags/**",
 				  "/login",
 				  "/register",
-				  "/profile"
+				  "/profile",
+				  "/verify-email",
+				  "/favorites",
+				  "/notifications",
+				  "/settings",
+				  "/proposals/**",
+				  "/admin/**"
 		  )
 		  .permitAll()
 		  .requestMatchers(
@@ -91,17 +103,47 @@ public class SecurityConfig {
 		  .permitAll()
 		  .requestMatchers(HttpMethod.GET, "/api/auth/providers")
 		  .permitAll()
+		  .requestMatchers(HttpMethod.GET, "/api/config/public")
+		  .permitAll()
 		  .requestMatchers(HttpMethod.GET, "/api/books/*/collaborators")
 		  .authenticated()
 		  .requestMatchers(HttpMethod.GET, "/api/recipes/*/proposals")
 		  .authenticated()
-		  .requestMatchers(HttpMethod.GET, "/api/categories", "/api/tags", "/api/tags/**", "/api/ingredients")
+		  .requestMatchers(
+				  HttpMethod.GET,
+				  "/api/categories",
+				  "/api/tags",
+				  "/api/tags/**",
+				  "/api/ingredients",
+				  "/api/ingredients/**"
+		  )
 		  .permitAll()
-		  .requestMatchers(HttpMethod.HEAD, "/api/categories", "/api/tags", "/api/tags/**", "/api/ingredients")
+		  .requestMatchers(
+				  HttpMethod.HEAD,
+				  "/api/categories",
+				  "/api/tags",
+				  "/api/tags/**",
+				  "/api/ingredients",
+				  "/api/ingredients/**"
+		  )
 		  .permitAll()
-		  .requestMatchers(HttpMethod.GET, "/api/books", "/api/books/**", "/api/recipes", "/api/recipes/**")
+		  .requestMatchers(
+				  HttpMethod.GET,
+				  "/api/books",
+				  "/api/books/**",
+				  "/api/recipes",
+				  "/api/recipes/**",
+				  "/api/files/**"
+		  )
 		  .permitAll()
-		  .requestMatchers(HttpMethod.HEAD, "/api/books", "/api/books/**", "/api/recipes", "/api/recipes/**")
+		  .requestMatchers(
+				  HttpMethod.HEAD,
+				  "/api/books",
+				  "/api/books/**",
+				  "/api/recipes",
+				  "/api/recipes/**",
+				  "/api/files/**"
+		  )
 		  .permitAll()
 		  .anyRequest()
 		  .authenticated())

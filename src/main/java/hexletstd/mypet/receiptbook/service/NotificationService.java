@@ -8,6 +8,7 @@ import hexletstd.mypet.receiptbook.model.Notification;
 import hexletstd.mypet.receiptbook.model.Proposal;
 import hexletstd.mypet.receiptbook.model.User;
 import hexletstd.mypet.receiptbook.model.enums.BookPermission;
+import hexletstd.mypet.receiptbook.model.enums.NotificationTargetType;
 import hexletstd.mypet.receiptbook.model.enums.NotificationType;
 import hexletstd.mypet.receiptbook.model.enums.ProposalStatus;
 import hexletstd.mypet.receiptbook.repository.BookCollaboratorRepository;
@@ -55,7 +56,9 @@ public class NotificationService {
 			create(
 					recipient,
 					NotificationType.PROPOSAL_CREATED,
-					"Новое предложение к рецепту «" + proposal.getTargetRecipe().getTitle() + "»"
+					"Новое предложение к рецепту «" + proposal.getTargetRecipe().getTitle() + "»",
+					NotificationTargetType.PROPOSAL,
+					proposal.getId()
 			);
 		}
 	}
@@ -66,13 +69,17 @@ public class NotificationService {
 			create(
 					proposal.getProposer(),
 					NotificationType.PROPOSAL_ACCEPTED,
-					"Предложение к рецепту «" + proposal.getTargetRecipe().getTitle() + "» принято"
+					"Предложение к рецепту «" + proposal.getTargetRecipe().getTitle() + "» принято",
+					NotificationTargetType.PROPOSAL,
+					proposal.getId()
 			);
 		} else if (proposal.getStatus() == ProposalStatus.REJECTED) {
 			create(
 					proposal.getProposer(),
 					NotificationType.PROPOSAL_REJECTED,
-					"Предложение к рецепту «" + proposal.getTargetRecipe().getTitle() + "» отклонено"
+					"Предложение к рецепту «" + proposal.getTargetRecipe().getTitle() + "» отклонено",
+					NotificationTargetType.PROPOSAL,
+					proposal.getId()
 			);
 		}
 	}
@@ -82,7 +89,9 @@ public class NotificationService {
 		create(
 				collaborator.getUser(),
 				NotificationType.COLLABORATOR_ADDED,
-				"Вас добавили со-автором книги «" + collaborator.getBook().getTitle() + "»"
+				"Вас добавили со-автором книги «" + collaborator.getBook().getTitle() + "»",
+				NotificationTargetType.BOOK,
+				collaborator.getBook().getId()
 		);
 	}
 
@@ -122,11 +131,19 @@ public class NotificationService {
 		notificationRepository.markAllRead(currentUser.getId(), Instant.now());
 	}
 
-	private void create(User user, NotificationType type, String payload) {
+	private void create(
+			User user,
+			NotificationType type,
+			String payload,
+			NotificationTargetType targetType,
+			Long targetId
+	) {
 		Notification notification = new Notification();
 		notification.setUser(user);
 		notification.setType(type);
 		notification.setPayload(payload);
+		notification.setTargetType(targetType);
+		notification.setTargetId(targetId);
 		notificationRepository.save(notification);
 	}
 
@@ -135,6 +152,8 @@ public class NotificationService {
 		dto.setId(notification.getId());
 		dto.setType(notification.getType());
 		dto.setPayload(notification.getPayload());
+		dto.setTargetType(notification.getTargetType());
+		dto.setTargetId(notification.getTargetId());
 		dto.setCreatedAt(notification.getCreatedAt());
 		dto.setReadAt(notification.getReadAt());
 		return dto;

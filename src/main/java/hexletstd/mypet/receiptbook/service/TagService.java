@@ -7,6 +7,9 @@ import hexletstd.mypet.receiptbook.exceptions.ResourceAlreadyExistsException;
 import hexletstd.mypet.receiptbook.exceptions.ResourceNotFoundException;
 import hexletstd.mypet.receiptbook.mapper.TagMapper;
 import hexletstd.mypet.receiptbook.model.Tag;
+import hexletstd.mypet.receiptbook.model.User;
+import hexletstd.mypet.receiptbook.model.enums.BookVisibility;
+import hexletstd.mypet.receiptbook.model.enums.Role;
 import hexletstd.mypet.receiptbook.repository.TagRepository;
 import hexletstd.mypet.receiptbook.util.LikePattern;
 import hexletstd.mypet.receiptbook.util.SearchLimits;
@@ -28,24 +31,33 @@ public class TagService {
 		this.tagMapper = tagMapper;
 	}
 
-	public List<TagDTO> search(String q, int limit) {
+	public List<TagDTO> search(String q, int limit, User currentUser) {
 		Pageable pageable = PageRequest.of(0, SearchLimits.clamp(limit), Sort.by(Sort.Direction.ASC, "title"));
-		if (q == null || q.isBlank()) {
-			return tagMapper.toDTOList(tagRepository.findAll(pageable).getContent());
-		}
-		return tagMapper.toDTOList(tagRepository.search(LikePattern.contains(q), pageable));
+		return tagMapper.toDTOList(tagRepository.searchVisible(
+				LikePattern.contains(q == null ? "" : q),
+				currentUser == null ? null : currentUser.getId(),
+				currentUser != null && currentUser.getRole() == Role.ADMIN,
+				BookVisibility.PUBLIC,
+				pageable
+		));
 	}
 
 	/**
-	 * Возвращает тег по идентификатору.
+	 * Возвращает тег по идентификатору, если он виден пользователю.
 	 *
 	 * @param id идентификатор тега
+	 * @param currentUser текущий пользователь или {@code null} для гостя
 	 * @return DTO тега
 	 * @throws hexletstd.mypet.receiptbook.exceptions.ResourceNotFoundException если тег не найден
 	 */
-	public TagDTO findById(Long id) {
+	public TagDTO findById(Long id, User currentUser) {
 		return tagMapper.toDTO(tagRepository
-			.findById(id)
+			.findVisibleById(
+				 id,
+				 currentUser == null ? null : currentUser.getId(),
+				 currentUser != null && currentUser.getRole() == Role.ADMIN,
+				 BookVisibility.PUBLIC
+		 )
 		 .orElseThrow(() -> new ResourceNotFoundException("Tag with id " + id + " not found"))
 		);
 	}
