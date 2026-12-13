@@ -3,20 +3,28 @@ import { useAppDispatch, useAppSelector } from '../../app/hooks'
 import {
   THEME_STORAGE_KEY,
   readStoredTheme,
+  selectStyle,
   selectTheme,
   setTheme,
   toggleTheme,
 } from './themeSlice'
 
-function applyTheme(mode) {
+const THEME_COLORS = {
+  paper: { light: '#f3ebd9', dark: '#1d1810' },
+  classic: { light: '#e9eef4', dark: '#131920' },
+}
+
+function applyAppearance(mode, style) {
   const root = document.documentElement
   root.classList.toggle('dark', mode === 'dark')
+  root.dataset.style = style
   root.style.colorScheme = mode
 
-  // цвет адресной строки на мобильных подстраивается под тему
+  // цвет адресной строки на мобильных подстраивается под стиль и тему
+  const colors = THEME_COLORS[style] ?? THEME_COLORS.classic
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', mode === 'dark' ? '#020617' : '#ffffff')
+    ?.setAttribute('content', mode === 'dark' ? colors.dark : colors.light)
 }
 
 function SunIcon() {
@@ -59,13 +67,14 @@ function MoonIcon() {
 
 export default function ThemeToggle() {
   const mode = useAppSelector(selectTheme)
+  const style = useAppSelector(selectStyle)
   const dispatch = useAppDispatch()
   const hasExplicitChoice = useRef(Boolean(readStoredTheme()))
   const isDark = mode === 'dark'
 
   useEffect(() => {
-    applyTheme(mode)
-  }, [mode])
+    applyAppearance(mode, style)
+  }, [mode, style])
 
   useEffect(() => {
     if (hasExplicitChoice.current) {

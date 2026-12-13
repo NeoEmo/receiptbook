@@ -10,9 +10,7 @@ import PasswordInput from '../components/PasswordInput'
 import ResendVerification from '../components/ResendVerification'
 import { endSession, selectUser, setNotice, setUser } from '../features/auth/authSlice'
 import { logoutEverywhere } from '../features/auth/thunks'
-import FontPicker from '../components/FontPicker'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { useFontSettings } from '../hooks/useFontSettings'
 import { getApiErrorMessage } from '../utils/errors'
 import { labelOf, roleLabels } from '../utils/labels'
 
@@ -34,7 +32,6 @@ export default function ProfilePage() {
   const [success, setSuccess] = useState('')
   const [showLogoutAll, setShowLogoutAll] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const { settings: fontSettings, setGlobalFont } = useFontSettings()
 
   const change = (field) => (event) => {
     setValues((previous) => ({ ...previous, [field]: event.target.value }))
@@ -139,6 +136,10 @@ export default function ProfilePage() {
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {labelOf(roleLabels, user?.role, 'Пользователь')}
             {user?.email ? ` · ${user.email}` : ''}
+          </p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Стиль и шрифт — в{' '}
+            <Link to="/settings">настройках</Link>.
           </p>
 
           {user?.emailVerified === false ? (
@@ -259,20 +260,6 @@ export default function ProfilePage() {
             >
               Выйти на всех устройствах
             </button>
-          </div>
-
-          <div className="mt-6 border-t border-slate-200 pt-4 dark:border-slate-800">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Чтение</h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              Шрифт текста книг и рецептов по умолчанию. На странице книги или рецепта можно
-              выбрать отдельный шрифт.
-            </p>
-            <div className="mt-3">
-              <FontPicker value={fontSettings.global} onChange={setGlobalFont} />
-            </div>
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              Настройка хранится в этом браузере.
-            </p>
           </div>
 
           <DataSection />

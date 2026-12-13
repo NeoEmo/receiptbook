@@ -2,43 +2,74 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Тёплая «бумажная» палитра вместо холодного серого и небесно-синего.
-   Значения переопределяют стандартные токены Tailwind, поэтому все
-   существующие классы slate/sky/white автоматически становятся мягче. */
+/* По умолчанию — нео-классика: нейтральный серо-синий с мягким фоном,
+   без белого пересвета. Светлая «Бумага» переопределяет те же токены ниже. */
 @theme {
-  --color-white: #fbf6ea;
+  --color-white: #fbfcfe;
 
-  --color-slate-50: #faf5e9;
-  --color-slate-100: #f3ebd9;
-  --color-slate-200: #e4d7bd;
-  --color-slate-300: #d0bf9f;
-  --color-slate-400: #a89472;
-  --color-slate-500: #8a7659;
-  --color-slate-600: #6d5b43;
-  --color-slate-700: #544632;
-  --color-slate-800: #403426;
-  --color-slate-900: #2f271b;
-  --color-slate-950: #1d1810;
+  --color-slate-50: #f6f8fb;
+  --color-slate-100: #e9eef4;
+  --color-slate-200: #d7dfe8;
+  --color-slate-300: #c1cbd8;
+  --color-slate-400: #8c9aab;
+  --color-slate-500: #6c7a8c;
+  --color-slate-600: #4d5b6a;
+  --color-slate-700: #3a4654;
+  --color-slate-800: #28323e;
+  --color-slate-900: #1e2630;
+  --color-slate-950: #131920;
 
-  --color-sky-50: #edf3e8;
-  --color-sky-100: #dbe8d3;
-  --color-sky-200: #bcd5b2;
-  --color-sky-300: #93ba88;
-  --color-sky-400: #6f9d64;
-  --color-sky-500: #53844e;
-  --color-sky-600: #3f6b40;
-  --color-sky-700: #335536;
-  --color-sky-800: #2b452d;
-  --color-sky-900: #243a27;
+  --color-sky-50: #eff7fb;
+  --color-sky-100: #daedf6;
+  --color-sky-200: #b5dbea;
+  --color-sky-300: #82c0da;
+  --color-sky-400: #47a1c2;
+  --color-sky-500: #268aab;
+  --color-sky-600: #147fa3;
+  --color-sky-700: #0b6e99;
+  --color-sky-800: #095a7d;
+  --color-sky-900: #084a66;
 
   --font-display: Georgia, 'Times New Roman', 'Noto Serif', serif;
 
-  --shadow-sm: 0 1px 2px 0 rgb(64 52 38 / 0.07), 0 1px 3px 0 rgb(64 52 38 / 0.05);
-  --shadow-md: 0 4px 10px -2px rgb(64 52 38 / 0.12), 0 2px 6px -2px rgb(64 52 38 / 0.08);
-  --shadow-lg: 0 12px 24px -6px rgb(64 52 38 / 0.18), 0 4px 10px -4px rgb(64 52 38 / 0.1);
+  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.06), 0 1px 3px 0 rgb(15 23 42 / 0.05);
+  --shadow-md: 0 4px 10px -2px rgb(15 23 42 / 0.1), 0 2px 6px -2px rgb(15 23 42 / 0.07);
+  --shadow-lg: 0 12px 24px -6px rgb(15 23 42 / 0.14), 0 4px 10px -4px rgb(15 23 42 / 0.08);
 }
 
 @layer base {
+  /* Тёплая «Бумага»: включается атрибутом на <html>. */
+  html[data-style='paper'] {
+    --color-white: #fbf6ea;
+
+    --color-slate-50: #faf5e9;
+    --color-slate-100: #f3ebd9;
+    --color-slate-200: #e4d7bd;
+    --color-slate-300: #d0bf9f;
+    --color-slate-400: #a89472;
+    --color-slate-500: #8a7659;
+    --color-slate-600: #6d5b43;
+    --color-slate-700: #544632;
+    --color-slate-800: #403426;
+    --color-slate-900: #2f271b;
+    --color-slate-950: #1d1810;
+
+    --color-sky-50: #edf3e8;
+    --color-sky-100: #dbe8d3;
+    --color-sky-200: #bcd5b2;
+    --color-sky-300: #93ba88;
+    --color-sky-400: #6f9d64;
+    --color-sky-500: #53844e;
+    --color-sky-600: #3f6b40;
+    --color-sky-700: #335536;
+    --color-sky-800: #2b452d;
+    --color-sky-900: #243a27;
+
+    --shadow-sm: 0 1px 2px 0 rgb(64 52 38 / 0.07), 0 1px 3px 0 rgb(64 52 38 / 0.05);
+    --shadow-md: 0 4px 10px -2px rgb(64 52 38 / 0.12), 0 2px 6px -2px rgb(64 52 38 / 0.08);
+    --shadow-lg: 0 12px 24px -6px rgb(64 52 38 / 0.18), 0 4px 10px -4px rgb(64 52 38 / 0.1);
+  }
+
   html {
     color-scheme: light;
     /* на мобильных не мигает серая плашка при тапе по кнопкам и ссылкам */

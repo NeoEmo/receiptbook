@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useGetBooksQuery } from '../api/booksApi'
+import AppearanceHint from '../components/AppearanceHint'
 import BooksList from '../components/BooksList'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
@@ -37,6 +38,8 @@ export default function BooksPage() {
           </Link>
         ) : null}
       </div>
+
+      {user ? <AppearanceHint /> : null}
 
       <ErrorBanner error={error} onRetry={refetch} />
 

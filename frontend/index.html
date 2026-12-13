@@ -4,27 +4,42 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#e9eef4" />
     <title>ReceiptBook</title>
     <script>
       ;(() => {
-        let stored = null
-
-        try {
-          stored = localStorage.getItem('receiptbook-theme')
-        } catch {
-          /* localStorage может быть недоступен — используем системную тему */
+        const read = (key) => {
+          try {
+            return localStorage.getItem(key)
+          } catch {
+            /* localStorage может быть недоступен — используем значения по умолчанию */
+            return null
+          }
         }
 
-        const isDark =
-          stored === 'dark' ||
-          (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        const storedTheme = read('receiptbook-theme')
+        const storedStyle = read('receiptbook-style')
 
-        document.documentElement.classList.toggle('dark', isDark)
-        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+        const isDark =
+          storedTheme === 'dark' ||
+          (storedTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+
+        // по умолчанию — нео-классика, «Бумага» включается только явным выбором
+        const style = storedStyle === 'paper' ? 'paper' : 'classic'
+
+        const root = document.documentElement
+        root.classList.toggle('dark', isDark)
+        root.dataset.style = style
+        root.style.colorScheme = isDark ? 'dark' : 'light'
+
+        const themeColors = {
+          paper: { light: '#f3ebd9', dark: '#1d1810' },
+          classic: { light: '#e9eef4', dark: '#131920' },
+        }
+
         document
           .querySelector('meta[name="theme-color"]')
-          ?.setAttribute('content', isDark ? '#020617' : '#ffffff')
+          ?.setAttribute('content', themeColors[style][isDark ? 'dark' : 'light'])
       })()
     </script>
   </head>

@@ -111,6 +111,11 @@ export default function RegisterPage() {
               hint="Письмо не пришло? Проверьте папку «Спам» или отправьте ещё раз."
             />
 
+            <p className="mt-4 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-100">
+              Включён стиль «Классика». Если он кажется ярким, после входа откройте
+              «Настройки → Стиль» и выберите «Бумагу».
+            </p>
+
             {import.meta.env.DEV ? (
               <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                 Локально письма видны в Mailpit:{' '}
