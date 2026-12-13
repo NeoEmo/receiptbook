@@ -6,6 +6,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
 import FavoriteButton from '../components/FavoriteButton'
+import FontMenu from '../components/FontMenu'
 import IconImage from '../components/IconImage'
 import ProposalsSection from '../components/ProposalsSection'
 import ReviewsSection from '../components/ReviewsSection'
@@ -15,7 +16,9 @@ import TagList from '../components/TagList'
 import { useCurrentUser } from '../features/auth/useCurrentUser'
 import { pushToast } from '../features/toast/toastSlice'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useFontSettings } from '../hooks/useFontSettings'
 import { getApiErrorMessage } from '../utils/errors'
+import { contentFontStyle } from '../utils/appearance'
 import { formatDateTime, formatMinutes } from '../utils/format'
 import { cuisineLabels, difficultyLabels, labelOf } from '../utils/labels'
 import { canDelete, canEdit } from '../utils/permissions'
@@ -35,6 +38,9 @@ export default function RecipePage() {
   const navigate = useNavigate()
   const dispatch = useDispatch()
   const user = useCurrentUser()
+  const fonts = useFontSettings()
+  const recipeFont = fonts.fontFor('recipe', id)
+  const fontOverride = fonts.settings.recipe?.[id] ?? 'inherit'
   const [isConfirmOpen, setConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [deleteRecipe, { isLoading: isDeleting }] = useDeleteRecipeMutation()
@@ -117,6 +123,11 @@ export default function RecipePage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2 self-start">
+          <FontMenu
+            value={fontOverride}
+            label="Шрифт рецепта"
+            onChange={(value) => fonts.setEntityFont('recipe', id, value)}
+          />
           <FavoriteButton kind="recipe" id={recipe.id} favorite={Boolean(recipe.favorite)} />
           {canEdit(recipe, user) ? (
             <Link to={`/recipes/${recipe.id}/edit`} className="btn btn-secondary">
@@ -138,7 +149,8 @@ export default function RecipePage() {
         </div>
       </div>
 
-      <div className="card mb-6">
+      <div style={contentFontStyle(recipeFont)}>
+        <div className="card mb-6">
         <div className="card-body">
           <p className="whitespace-pre-line text-slate-700 dark:text-slate-200">
             {recipe.description || 'Описание не указано.'}
@@ -221,6 +233,7 @@ export default function RecipePage() {
         authorId={recipe.authorId}
         reviewCount={recipe.reviewCount}
       />
+      </div>
 
       <ConfirmDialog
         open={isConfirmOpen}

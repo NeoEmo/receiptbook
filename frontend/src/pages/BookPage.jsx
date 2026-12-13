@@ -8,6 +8,7 @@ import CollaboratorsSection from '../components/CollaboratorsSection'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
 import FavoriteButton from '../components/FavoriteButton'
+import FontMenu from '../components/FontMenu'
 import IconImage from '../components/IconImage'
 import Pagination from '../components/Pagination'
 import RecipeList from '../components/RecipeList'
@@ -19,7 +20,9 @@ import { useCurrentUser } from '../features/auth/useCurrentUser'
 import { pushToast } from '../features/toast/toastSlice'
 import { usePageParam } from '../hooks/usePageParam'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useFontSettings } from '../hooks/useFontSettings'
 import { getApiErrorMessage } from '../utils/errors'
+import { contentFontStyle } from '../utils/appearance'
 import { formatDateTime, plural } from '../utils/format'
 import { labelOf, visibilityLabels } from '../utils/labels'
 import { canDelete, canEdit, canFork } from '../utils/permissions'
@@ -41,6 +44,9 @@ export default function BookPage() {
   const navigate = useNavigate()
   const dispatch = useDispatch()
   const user = useCurrentUser()
+  const fonts = useFontSettings()
+  const bookFont = fonts.fontFor('book', id)
+  const fontOverride = fonts.settings.book?.[id] ?? 'inherit'
   const [isConfirmOpen, setConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [forkError, setForkError] = useState('')
@@ -166,6 +172,11 @@ export default function BookPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <FontMenu
+              value={fontOverride}
+              label="Шрифт книги"
+              onChange={(value) => fonts.setEntityFont('book', id, value)}
+            />
             <FavoriteButton kind="book" id={book.id} favorite={Boolean(book.favorite)} />
 
             {canFork(book, user) ? (
@@ -206,7 +217,8 @@ export default function BookPage() {
         </p>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div style={contentFontStyle(bookFont)}>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <section>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Рецепты</h2>
@@ -283,6 +295,7 @@ export default function BookPage() {
         reviewCount={book.reviewCount}
         isPublic={book.visibility === 'PUBLIC'}
       />
+      </div>
 
       <ConfirmDialog
         open={isConfirmOpen}
