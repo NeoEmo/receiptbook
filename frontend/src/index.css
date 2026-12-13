@@ -2,6 +2,42 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Тёплая «бумажная» палитра вместо холодного серого и небесно-синего.
+   Значения переопределяют стандартные токены Tailwind, поэтому все
+   существующие классы slate/sky/white автоматически становятся мягче. */
+@theme {
+  --color-white: #fbf6ea;
+
+  --color-slate-50: #faf5e9;
+  --color-slate-100: #f3ebd9;
+  --color-slate-200: #e4d7bd;
+  --color-slate-300: #d0bf9f;
+  --color-slate-400: #a89472;
+  --color-slate-500: #8a7659;
+  --color-slate-600: #6d5b43;
+  --color-slate-700: #544632;
+  --color-slate-800: #403426;
+  --color-slate-900: #2f271b;
+  --color-slate-950: #1d1810;
+
+  --color-sky-50: #edf3e8;
+  --color-sky-100: #dbe8d3;
+  --color-sky-200: #bcd5b2;
+  --color-sky-300: #93ba88;
+  --color-sky-400: #6f9d64;
+  --color-sky-500: #53844e;
+  --color-sky-600: #3f6b40;
+  --color-sky-700: #335536;
+  --color-sky-800: #2b452d;
+  --color-sky-900: #243a27;
+
+  --font-display: Georgia, 'Times New Roman', 'Noto Serif', serif;
+
+  --shadow-sm: 0 1px 2px 0 rgb(64 52 38 / 0.07), 0 1px 3px 0 rgb(64 52 38 / 0.05);
+  --shadow-md: 0 4px 10px -2px rgb(64 52 38 / 0.12), 0 2px 6px -2px rgb(64 52 38 / 0.08);
+  --shadow-lg: 0 12px 24px -6px rgb(64 52 38 / 0.18), 0 4px 10px -4px rgb(64 52 38 / 0.1);
+}
+
 @layer base {
   html {
     color-scheme: light;
@@ -15,6 +51,17 @@
 
   body {
     @apply bg-slate-100 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200;
+  }
+
+  /* заголовки страниц — «книжным» шрифтом; длинный текст книги или рецепта
+     может быть переопределён выбором шрифта на странице */
+  h1,
+  h2 {
+    font-family: var(--font-display);
+  }
+
+  ::selection {
+    @apply bg-sky-200 text-slate-900;
   }
 
   a {
