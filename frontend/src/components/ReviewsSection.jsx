@@ -98,6 +98,7 @@ export default function ReviewsSection({
 
   const isBook = kind === 'book'
   const targetKey = isBook ? { bookId: targetId } : { recipeId: targetId }
+  const isAuthor = Boolean(user && authorId != null && user.id === authorId)
 
   const bookQuery = useGetBookReviewsQuery(
     { bookId: targetId, page, size: PAGE_SIZE },
@@ -112,7 +113,7 @@ export default function ReviewsSection({
   const { ownReview, isScanning, setOwnReview, reload } = useOwnReview({
     kind,
     targetId,
-    userId: user?.id,
+    userId: isAuthor ? undefined : user?.id,
     enabled: isPublic,
   })
 
@@ -129,8 +130,6 @@ export default function ReviewsSection({
   const createState = isBook ? createBookState : createRecipeState
   const updateState = isBook ? updateBookState : updateRecipeState
   const isDeleting = (isBook ? deleteBookState : deleteRecipeState).isLoading
-
-  const isAuthor = Boolean(user && authorId != null && user.id === authorId)
 
   // при переходе на другую книгу/рецепт компонент не размонтируется — сбрасываем локальное состояние
   useEffect(() => {

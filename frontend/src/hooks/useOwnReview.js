@@ -1,77 +1,48 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useGetBookReviewsQuery, useGetRecipeReviewsQuery } from '../api/reviewsApi'
-
-const SCAN_SIZE = 50
+import { useGetMyBookReviewQuery, useGetMyRecipeReviewQuery } from '../api/reviewsApi'
 
 /**
- * Ищет отзыв текущего пользователя, листая страницы отзывов.
+ * Свой отзыв на книгу или рецепт.
  *
- * Бэкенд не отдаёт «мой отзыв» отдельным запросом и не фильтрует список по автору,
- * поэтому приходится сканировать страницы (не больше 50 отзывов на страницу).
- * Когда появится `mine=true` или поле `myReview`, хук заменится одним запросом.
+ * Бэкенд отдаёт его отдельным запросом `GET .../reviews/mine`:
+ * `404` означает, что отзыва ещё нет. Локальный `manual` нужен, чтобы
+ * сразу показать созданный/изменённый/удалённый отзыв до перезапроса.
  *
  * @param {object} params
  * @param {'book'|'recipe'} params.kind
  * @param {number|string|undefined} params.targetId
  * @param {number|undefined} params.userId
- * @param {boolean} [params.enabled] сканировать ли (для приватных книг отзывы недоступны)
+ * @param {boolean} [params.enabled] запрашивать ли (для приватных книг не нужно)
  * @returns {{ownReview: object|null, isScanning: boolean, setOwnReview: Function, reload: Function}}
  */
 export function useOwnReview({ kind, targetId, userId, enabled = true }) {
-  const [page, setPage] = useState(1)
-  const [ownReview, setOwnReview] = useState(null)
-  const [done, setDone] = useState(false)
+  const skip = !enabled || !userId || !targetId
 
-  useEffect(() => {
-    setPage(1)
-    setOwnReview(null)
-    setDone(false)
-  }, [kind, targetId, userId])
-
-  const baseSkip = !enabled || !userId || !targetId || done
-
-  const bookQuery = useGetBookReviewsQuery(
-    { bookId: targetId, page, size: SCAN_SIZE },
-    { skip: kind !== 'book' || baseSkip },
-  )
-  const recipeQuery = useGetRecipeReviewsQuery(
-    { recipeId: targetId, page, size: SCAN_SIZE },
-    { skip: kind !== 'recipe' || baseSkip },
-  )
-
+  const bookQuery = useGetMyBookReviewQuery(targetId, { skip: skip || kind !== 'book' })
+  const recipeQuery = useGetMyRecipeReviewQuery(targetId, { skip: skip || kind !== 'recipe' })
   const query = kind === 'book' ? bookQuery : recipeQuery
 
+  const [manual, setManual] = useState(undefined)
+
+  // при переходе на другую книгу/рецепт локальная подсказка сбрасывается
   useEffect(() => {
-    if (baseSkip || !query.currentData) {
-      return
-    }
+    setManual(undefined)
+  }, [kind, targetId, userId])
 
-    const found = query.currentData.items?.find((review) => review.authorId === userId)
+  const fromServer = query.error?.status === 404 ? null : query.data ?? null
+  const ownReview = manual !== undefined ? manual : fromServer
+  const isScanning = !skip && query.isLoading
 
-    if (found) {
-      setOwnReview(found)
-      setDone(true)
-      return
-    }
-
-    if (page < (query.currentData.totalPages ?? 0)) {
-      setPage((current) => current + 1)
-      return
-    }
-
-    setDone(true)
-  }, [baseSkip, page, query.currentData, userId])
-
-  const reload = useCallback(() => {
-    setPage(1)
-    setOwnReview(null)
-    setDone(false)
+  const setOwnReview = useCallback((value) => {
+    setManual(value)
   }, [])
 
-  return {
-    ownReview,
-    isScanning: Boolean(enabled && userId && targetId) && !done,
-    setOwnReview,
-    reload,
-  }
+  const refresh = query.refetch
+
+  const reload = useCallback(() => {
+    setManual(undefined)
+    refresh()
+  }, [refresh])
+
+  return { ownReview, isScanning, setOwnReview, reload }
 }

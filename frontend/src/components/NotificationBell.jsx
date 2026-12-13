@@ -130,6 +130,7 @@ export default function NotificationBell() {
                   notification={notification}
                   isMarking={isMarking}
                   onRead={(id) => markRead(id)}
+                  onNavigate={() => setOpen(false)}
                 />
               ))}
             </ul>

@@ -2,12 +2,14 @@ import { baseApi } from './baseApi'
 
 const bookTags = (bookId) => [
   { type: 'Review', id: `book-${bookId}` },
+  { type: 'Review', id: `mine-book-${bookId}` },
   { type: 'Book', id: bookId },
   { type: 'Book', id: 'LIST' },
 ]
 
 const recipeTags = (recipeId) => [
   { type: 'Review', id: `recipe-${recipeId}` },
+  { type: 'Review', id: `mine-recipe-${recipeId}` },
   { type: 'Recipe', id: recipeId },
   { type: 'Recipe', id: 'LIST' },
 ]
@@ -23,6 +25,12 @@ export const reviewsApi = baseApi.injectEndpoints({
         params: { page, size },
       }),
       providesTags: (result, error, { bookId }) => [{ type: 'Review', id: `book-${bookId}` }],
+    }),
+    getMyBookReview: build.query({
+      query: (bookId) => `/books/${bookId}/reviews/mine`,
+      providesTags: (result, error, bookId) => [
+        { type: 'Review', id: `mine-book-${bookId}` },
+      ],
     }),
     createBookReview: build.mutation({
       query: ({ bookId, ...body }) => ({
@@ -51,6 +59,12 @@ export const reviewsApi = baseApi.injectEndpoints({
       }),
       providesTags: (result, error, { recipeId }) => [{ type: 'Review', id: `recipe-${recipeId}` }],
     }),
+    getMyRecipeReview: build.query({
+      query: (recipeId) => `/recipes/${recipeId}/reviews/mine`,
+      providesTags: (result, error, recipeId) => [
+        { type: 'Review', id: `mine-recipe-${recipeId}` },
+      ],
+    }),
     createRecipeReview: build.mutation({
       query: ({ recipeId, ...body }) => ({
         url: `/recipes/${recipeId}/reviews`,
@@ -76,10 +90,12 @@ export const reviewsApi = baseApi.injectEndpoints({
 
 export const {
   useGetBookReviewsQuery,
+  useGetMyBookReviewQuery,
   useCreateBookReviewMutation,
   useUpdateBookReviewMutation,
   useDeleteBookReviewMutation,
   useGetRecipeReviewsQuery,
+  useGetMyRecipeReviewQuery,
   useCreateRecipeReviewMutation,
   useUpdateRecipeReviewMutation,
   useDeleteRecipeReviewMutation,
