@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useCreateBookMutation, useGetBookQuery, useUpdateBookMutation } from '../api/booksApi'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
+import FontPicker from '../components/FontPicker'
 import FormField from '../components/FormField'
 import IconUploader from '../components/IconUploader'
 import SelectInput from '../components/SelectInput'
@@ -13,17 +14,19 @@ import { useCurrentUser } from '../features/auth/useCurrentUser'
 import { pushToast } from '../features/toast/toastSlice'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { getApiErrorMessage, getFieldErrors } from '../utils/errors'
+import { fontFromApi, fontToApi } from '../utils/appearance'
 import { visibilityLabels } from '../utils/labels'
 import { buildPatch } from '../utils/patch'
 import { canEdit } from '../utils/permissions'
 
-const EMPTY_BOOK = { title: '', description: '', visibility: 'PUBLIC', tags: [] }
+const EMPTY_BOOK = { title: '', description: '', visibility: 'PUBLIC', fontFamily: 'default', tags: [] }
 
 function toForm(book) {
   return {
     title: book.title ?? '',
     description: book.description ?? '',
     visibility: book.visibility ?? 'PUBLIC',
+    fontFamily: fontFromApi(book.fontFamily),
     tags: book.tags ?? [],
   }
 }
@@ -33,6 +36,7 @@ function toPayload(form) {
     title: form.title.trim(),
     description: form.description.trim() || null,
     visibility: form.visibility,
+    fontFamily: fontToApi(form.fontFamily),
     tagIds: form.tags.map((tag) => tag.id).sort((left, right) => left - right),
   }
 }
@@ -248,6 +252,19 @@ export default function BookFormPage() {
               onChange={(tags) => setForm((previous) => ({ ...previous, tags }))}
             />
           </FormField>
+
+          <div>
+            <p className="mb-1 text-sm font-medium text-slate-700 dark:text-slate-300">Шрифт</p>
+            <FontPicker
+              label="Шрифт книги"
+              value={form.fontFamily}
+              onChange={(value) => setForm((previous) => ({ ...previous, fontFamily: value }))}
+            />
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Шрифт текста книги видят все читатели; на странице книги они могут переопределить
+              его для себя.
+            </p>
+          </div>
 
           {error ? (
             <p

@@ -43,12 +43,12 @@ export default function SettingsPage() {
           <div>
             <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Чтение</h2>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Шрифт текста книг и рецептов по умолчанию. На странице книги или рецепта можно
-              выбрать отдельный шрифт кнопкой «Aa».
+              По умолчанию берётся шрифт, выбранный автором книги или рецепта. Здесь можно
+              переопределить его для себя, а кнопка «Aa» на странице меняет шрифт одной записи.
             </p>
           </div>
 
-          <FontPicker value={fontSettings.global} onChange={setGlobalFont} />
+          <FontPicker value={fontSettings.global} onChange={setGlobalFont} includeServer />
         </div>
       </section>
     </div>

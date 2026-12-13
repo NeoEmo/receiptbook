@@ -9,7 +9,7 @@ export default function RecipeList({ recipes = [], favoriteActions = false }) {
       {recipes.map((recipe) => (
         <li key={recipe.id} className="list-row flex items-start justify-between gap-3">
           <Link to={`/recipes/${recipe.id}`} className="flex min-w-0 flex-1 items-start gap-3">
-            <IconImage kind="recipe" id={recipe.id} hasIcon={Boolean(recipe.iconUrl)} className="h-10 w-10" />
+            <IconImage kind="recipe" id={recipe.id} iconUrl={recipe.iconUrl} className="h-10 w-10" />
             <span className="min-w-0">
               <span className="font-medium text-sky-700 dark:text-sky-400">{recipe.title}</span>
               {recipe.description ? (

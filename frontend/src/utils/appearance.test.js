@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   FONTS_STORAGE_KEY,
   defaultFontSettings,
+  fontFromApi,
   fontStack,
+  fontToApi,
   isValidFont,
   readFontSettings,
   resolveFont,
@@ -35,6 +37,30 @@ describe('шрифты', () => {
     expect(resolveFont(settings, 'book', '6')).toBe('serif')
     expect(resolveFont(settings, 'recipe', 1)).toBe('serif')
     expect(resolveFont(defaultFontSettings(), 'book', 1)).toBe('default')
+  })
+
+  it('по умолчанию берёт шрифт книги с сервера', () => {
+    expect(resolveFont(defaultFontSettings(), 'book', 1, 'serif')).toBe('serif')
+    expect(resolveFont(defaultFontSettings(), 'recipe', 2, 'mono')).toBe('mono')
+
+    const personal = { global: 'serif', book: { 1: 'default' }, recipe: {} }
+    expect(resolveFont(personal, 'book', 1, 'mono')).toBe('default')
+  })
+
+  it('мигрирует старое значение default в «как у книги»', () => {
+    window.localStorage.setItem(
+      FONTS_STORAGE_KEY,
+      JSON.stringify({ global: 'default', book: {}, recipe: {} }),
+    )
+
+    expect(readFontSettings().global).toBe('server')
+  })
+
+  it('переводит fontFamily из API и обратно', () => {
+    expect(fontFromApi('SERIF')).toBe('serif')
+    expect(fontFromApi(undefined)).toBe('default')
+    expect(fontToApi('mono')).toBe('MONO')
+    expect(fontToApi('nope')).toBe('DEFAULT')
   })
 })
 
@@ -72,7 +98,7 @@ describe('настройки шрифтов', () => {
       JSON.stringify({ global: 'comic', book: { 1: 'serif', 2: 'nope' }, recipe: 'x' }),
     )
 
-    expect(readFontSettings()).toEqual({ global: 'default', book: { 1: 'serif' }, recipe: {} })
+    expect(readFontSettings()).toEqual({ global: 'server', book: { 1: 'serif' }, recipe: {} })
 
     window.localStorage.setItem(FONTS_STORAGE_KEY, '{oops')
 

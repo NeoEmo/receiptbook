@@ -1,31 +1,48 @@
+import { useEffect, useState } from 'react'
 import { useGetBookIconQuery, useGetRecipeIconQuery } from '../api/iconsApi'
+import { isPublicIconUrl } from '../utils/icons'
+
+const SHAPE = 'shrink-0 rounded-md border border-slate-200 object-cover dark:border-slate-700'
 
 /**
  * Иконка книги или рецепта.
  *
- * Файл приходит отдельным запросом с Authorization (см. `iconsApi`),
- * поэтому `?v=updatedAt` не нужен: кэш RTK Query сбрасывается по тегу.
+ * Новые иконки лежат по публичному `/api/files/{uuid}` и рендерятся напрямую.
+ * Для старых `/api/books|recipes/{id}/icon` файл качается через RTK Query
+ * с Authorization: `<img>` не умеет присылать заголовок.
  *
  * @param {object} props
  * @param {'book'|'recipe'} props.kind
  * @param {number|string} props.id
- * @param {boolean} props.hasIcon есть ли иконка (по `iconUrl` из DTO)
+ * @param {string|null|undefined} props.iconUrl `iconUrl` из DTO
  * @param {string} [props.alt] альтернативный текст (по умолчанию декоративная)
- * @param {string} [props.className] размеры и скругление
+ * @param {string} [props.className] размеры
  */
-export default function IconImage({ kind, id, hasIcon, alt = '', className = 'h-10 w-10' }) {
+export default function IconImage({ kind, id, iconUrl, alt = '', className = 'h-10 w-10' }) {
   const isBook = kind === 'book'
-  const bookIcon = useGetBookIconQuery(id, { skip: !isBook || !hasIcon })
-  const recipeIcon = useGetRecipeIconQuery(id, { skip: isBook || !hasIcon })
+  const hasIcon = Boolean(iconUrl)
+  const isPublic = isPublicIconUrl(iconUrl)
+  const [broken, setBroken] = useState(false)
 
-  const src = isBook ? bookIcon.data : recipeIcon.data
-  const failed = isBook ? bookIcon.isError : recipeIcon.isError
+  useEffect(() => {
+    setBroken(false)
+  }, [iconUrl])
 
-  if (!hasIcon) {
+  const legacyBook = useGetBookIconQuery(id, {
+    skip: !hasIcon || isPublic || !isBook,
+  })
+  const legacyRecipe = useGetRecipeIconQuery(id, {
+    skip: !hasIcon || isPublic || isBook,
+  })
+
+  const src = isPublic ? iconUrl : isBook ? legacyBook.data : legacyRecipe.data
+  const failed = isBook ? legacyBook.isError : legacyRecipe.isError
+
+  if (!hasIcon || broken) {
     return null
   }
 
-  const shape = `${className} shrink-0 rounded-md border border-slate-200 object-cover dark:border-slate-700`
+  const shape = `${className} ${SHAPE}`
 
   if (!src) {
     return failed ? null : (
@@ -36,5 +53,13 @@ export default function IconImage({ kind, id, hasIcon, alt = '', className = 'h-
     )
   }
 
-  return <img src={src} alt={alt} className={shape} />
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      className={shape}
+      onError={() => setBroken(true)}
+    />
+  )
 }

@@ -70,7 +70,7 @@ export default function IconUploader({ kind, id, iconUrl }) {
           <IconImage
             kind={kind}
             id={id}
-            hasIcon
+            iconUrl={iconUrl}
             alt="Текущая иконка"
             className="h-16 w-16"
           />

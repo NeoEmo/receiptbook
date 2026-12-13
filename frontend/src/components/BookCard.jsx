@@ -15,7 +15,7 @@ export default function BookCard({ book, favoriteActions = false }) {
       <div className="card-body space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-start gap-2">
-            <IconImage kind="book" id={book.id} hasIcon={Boolean(book.iconUrl)} className="h-12 w-12" />
+            <IconImage kind="book" id={book.id} iconUrl={book.iconUrl} className="h-12 w-12" />
             <div className="flex min-w-0 items-center gap-2">
               <Link to={`/books/${book.id}`} className="font-semibold">
                 {book.title}

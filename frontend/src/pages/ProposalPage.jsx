@@ -3,7 +3,6 @@ import { useDispatch } from 'react-redux'
 import { Link, useParams } from 'react-router-dom'
 import {
   useGetCategoriesQuery,
-  useSearchIngredientsQuery,
   useSearchTagsQuery,
 } from '../api/dictionariesApi'
 import { useDecideProposalMutation, useGetProposalQuery } from '../api/proposalsApi'
@@ -17,6 +16,7 @@ import Spinner from '../components/Spinner'
 import { useCurrentUser } from '../features/auth/useCurrentUser'
 import { pushToast } from '../features/toast/toastSlice'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useIngredientLookup } from '../hooks/useIngredientLookup'
 import { getApiErrorMessage } from '../utils/errors'
 import { formatInstant } from '../utils/format'
 import { canEdit } from '../utils/permissions'
@@ -45,7 +45,22 @@ export default function ProposalPage() {
 
   const categoriesQuery = useGetCategoriesQuery(undefined, { skip: !proposal })
   const tagsQuery = useSearchTagsQuery({ q: '', limit: 100 }, { skip: !proposal })
-  const ingredientsQuery = useSearchIngredientsQuery({ q: '', limit: 100 }, { skip: !proposal })
+
+  const unknownIngredientIds = useMemo(() => {
+    const payloadIngredients = proposal?.payload?.ingredients
+
+    if (!Array.isArray(payloadIngredients)) {
+      return []
+    }
+
+    const known = new Set((recipe?.ingredients ?? []).map((item) => item.ingredientId))
+
+    return payloadIngredients
+      .map((item) => item.ingredientId)
+      .filter((id) => id !== null && id !== undefined && !known.has(id))
+  }, [proposal?.payload, recipe])
+
+  const fetchedIngredients = useIngredientLookup(unknownIngredientIds)
 
   const [decide, { isLoading: isDeciding }] = useDecideProposalMutation()
 
@@ -53,15 +68,14 @@ export default function ProposalPage() {
 
   const categories = categoriesQuery.data ?? []
   const tags = tagsQuery.data ?? []
-  const ingredients = ingredientsQuery.data ?? []
 
   const diff = useMemo(() => {
     if (!proposal?.payload || !recipe) {
       return []
     }
 
-    return buildResolverDiff(proposal.payload, recipe, categories, tags, ingredients)
-  }, [proposal?.payload, recipe, categories, tags, ingredients])
+    return buildResolverDiff(proposal.payload, recipe, categories, tags, fetchedIngredients)
+  }, [proposal?.payload, recipe, categories, tags, fetchedIngredients])
 
   const runAction = async (action) => {
     setActionError('')
@@ -247,7 +261,7 @@ export default function ProposalPage() {
   )
 }
 
-function buildResolverDiff(payload, recipe, categories, tags, ingredients) {
+function buildResolverDiff(payload, recipe, categories, tags, fetchedIngredients) {
   return buildProposalDiff(payload, recipe, {
     categoryName: (categoryId) =>
       categories.find((category) => category.id === categoryId)?.name ??
@@ -257,8 +271,8 @@ function buildResolverDiff(payload, recipe, categories, tags, ingredients) {
       recipe.tags?.find((tag) => tag.id === tagId)?.title ??
       `Тег #${tagId}`,
     ingredientName: (ingredientId) =>
-      ingredients.find((ingredient) => ingredient.id === ingredientId)?.name ??
       recipe.ingredients?.find((item) => item.ingredientId === ingredientId)?.ingredientName ??
+      fetchedIngredients[String(ingredientId)] ??
       `Ингредиент #${ingredientId}`,
   })
 }

@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { ICON_MAX_BYTES, validateIconFile } from './icons'
+import { ICON_MAX_BYTES, isPublicIconUrl, validateIconFile } from './icons'
+
+describe('isPublicIconUrl', () => {
+  it('узнаёт новые публичные URL', () => {
+    expect(isPublicIconUrl('/api/files/9f0c2d1e-aaaa-bbbb-cccc-1234567890ab.png')).toBe(true)
+    expect(isPublicIconUrl('http://localhost:8080/api/files/abc.webp')).toBe(true)
+  })
+
+  it('старые URL и пустые значения не считает публичными', () => {
+    expect(isPublicIconUrl('/api/books/5/icon')).toBe(false)
+    expect(isPublicIconUrl('/api/recipes/5/icon')).toBe(false)
+    expect(isPublicIconUrl(null)).toBe(false)
+  })
+})
 
 describe('validateIconFile', () => {
   it('требует файл', () => {

@@ -42,6 +42,7 @@ describe('recipeToForm и recipeFormToPayload', () => {
       categoryId: 3,
       difficulty: 'EASY',
       cuisine: 'ITALIAN',
+      fontFamily: 'DEFAULT',
       portions: 2,
       calories: 480,
       time: 20,

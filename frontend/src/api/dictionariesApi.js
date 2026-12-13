@@ -28,6 +28,10 @@ export const dictionariesApi = baseApi.injectEndpoints({
       }),
       providesTags: ['Ingredient'],
     }),
+    getIngredient: build.query({
+      query: (id) => `/ingredients/${id}`,
+      providesTags: (result, error, id) => [{ type: 'Ingredient', id }],
+    }),
     createIngredient: build.mutation({
       query: (name) => ({ url: '/ingredients', method: 'POST', body: { name } }),
       invalidatesTags: ['Ingredient'],
@@ -41,5 +45,6 @@ export const {
   useGetTagQuery,
   useCreateTagMutation,
   useSearchIngredientsQuery,
+  useGetIngredientQuery,
   useCreateIngredientMutation,
 } = dictionariesApi

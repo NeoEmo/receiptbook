@@ -38,11 +38,19 @@ function OptionButton({ option, active, onSelect }) {
 /**
  * Компактное меню «Aa» в шапке книги или рецепта: шрифт только для этой страницы.
  * @param {object} props
- * @param {string} props.value текущее переопределение или `inherit`
+ * @param {string} props.value текущее значение или `inherit`
  * @param {(value: string) => void} props.onChange
  * @param {string} props.label подпись кнопки и меню
+ * @param {boolean} [props.includeInherit] показывать «как у вас по умолчанию»
+ * @param {string} [props.hint] подпись внизу меню
  */
-export default function FontMenu({ value, onChange, label }) {
+export default function FontMenu({
+  value,
+  onChange,
+  label,
+  includeInherit = true,
+  hint = 'Сохраняется в этом браузере',
+}) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef(null)
 
@@ -101,11 +109,13 @@ export default function FontMenu({ value, onChange, label }) {
             {label}
           </p>
 
-          <OptionButton
-            option={inheritOption}
-            active={value === 'inherit'}
-            onSelect={() => select('inherit')}
-          />
+          {includeInherit ? (
+            <OptionButton
+              option={inheritOption}
+              active={value === 'inherit'}
+              onSelect={() => select('inherit')}
+            />
+          ) : null}
 
           {fontOptions.map((option) => (
             <OptionButton
@@ -116,9 +126,7 @@ export default function FontMenu({ value, onChange, label }) {
             />
           ))}
 
-          <p className="px-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
-            Сохраняется в этом браузере
-          </p>
+          <p className="px-2 pt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>
         </div>
       ) : null}
     </div>

@@ -1,4 +1,5 @@
 import { parseDecimal, parseInteger } from './number'
+import { fontFromApi, fontToApi } from './appearance'
 
 let nextKey = 0
 
@@ -23,6 +24,7 @@ export function emptyRecipeForm(bookId = '') {
     categoryId: '',
     difficulty: '',
     cuisine: '',
+    fontFamily: 'default',
     tags: [],
     steps: [{ key: createKey(), description: '' }],
     ingredients: [],
@@ -45,6 +47,7 @@ export function recipeToForm(recipe) {
     categoryId: recipe.category?.id ? String(recipe.category.id) : '',
     difficulty: recipe.difficulty ?? '',
     cuisine: recipe.cuisine ?? '',
+    fontFamily: fontFromApi(recipe.fontFamily),
     tags: recipe.tags ?? [],
     steps: (recipe.steps ?? []).map((step) => ({
       key: createKey(),
@@ -77,6 +80,7 @@ export function recipeFormToPayload(form, bookId = null) {
     categoryId: form.categoryId ? Number(form.categoryId) : null,
     difficulty: form.difficulty || null,
     cuisine: form.cuisine || null,
+    fontFamily: fontToApi(form.fontFamily),
     portions: parseInteger(form.portions),
     calories: parseInteger(form.calories),
     time: parseInteger(form.time),
@@ -184,7 +188,7 @@ export function mapRecipeFieldErrors(fieldErrors, form) {
       return
     }
 
-    if (['title', 'time', 'portions', 'calories', 'description', 'sources'].includes(path)) {
+    if (['title', 'time', 'portions', 'calories', 'description', 'sources', 'fontFamily'].includes(path)) {
       errors.fields[path] = message
       return
     }

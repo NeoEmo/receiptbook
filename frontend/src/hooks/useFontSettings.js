@@ -44,7 +44,7 @@ export function useFontSettings() {
   )
 
   const fontFor = useCallback(
-    (kind, id) => resolveFont(settings, kind, id),
+    (kind, id, serverFont = 'default') => resolveFont(settings, kind, id, serverFont),
     [settings],
   )
 

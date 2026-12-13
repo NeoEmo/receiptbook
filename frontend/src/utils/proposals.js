@@ -33,13 +33,10 @@ export function isPendingProposal(status) {
   return status === 'PENDING'
 }
 
-// Сервер сериализует неотправленные JsonNullable-поля как null,
-// поэтому «не менялось» и «очистить» в payload неотличимы.
-// Показываем только не-null значения; снятие значения в diff не попадает.
+// С бэкенда payload приходит с NON_ABSENT: неизменённые поля отсутствуют,
+// явный null означает «очистить поле».
 function has(payload, key) {
-  const value = payload?.[key]
-
-  return value !== null && value !== undefined
+  return Object.prototype.hasOwnProperty.call(payload ?? {}, key)
 }
 
 function textValue(value) {

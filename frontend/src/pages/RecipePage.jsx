@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useDeleteRecipeMutation, useGetRecipeQuery } from '../api/recipesApi'
+import { useDeleteRecipeMutation, useGetRecipeQuery, useUpdateRecipeMutation } from '../api/recipesApi'
 import ConfirmDialog from '../components/ConfirmDialog'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
@@ -18,7 +18,7 @@ import { pushToast } from '../features/toast/toastSlice'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useFontSettings } from '../hooks/useFontSettings'
 import { getApiErrorMessage } from '../utils/errors'
-import { contentFontStyle } from '../utils/appearance'
+import { contentFontStyle, fontFromApi, fontToApi } from '../utils/appearance'
 import { formatDateTime, formatMinutes } from '../utils/format'
 import { cuisineLabels, difficultyLabels, labelOf } from '../utils/labels'
 import { canDelete, canEdit } from '../utils/permissions'
@@ -39,11 +39,11 @@ export default function RecipePage() {
   const dispatch = useDispatch()
   const user = useCurrentUser()
   const fonts = useFontSettings()
-  const recipeFont = fonts.fontFor('recipe', id)
   const fontOverride = fonts.settings.recipe?.[id] ?? 'inherit'
   const [isConfirmOpen, setConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [deleteRecipe, { isLoading: isDeleting }] = useDeleteRecipeMutation()
+  const [updateRecipe] = useUpdateRecipeMutation()
   const { data: recipe, isLoading, error, refetch } = useGetRecipeQuery(id)
 
   useDocumentTitle(recipe?.title)
@@ -95,6 +95,26 @@ export default function RecipePage() {
     return null
   }
 
+  const serverFont = fontFromApi(recipe.fontFamily)
+  const recipeFont = fonts.fontFor('recipe', id, serverFont)
+  const canChangeFont = canEdit(recipe, user)
+  const fontMenuValue = canChangeFont ? recipeFont : fontOverride
+
+  const handleFontChange = async (value) => {
+    if (!canChangeFont) {
+      fonts.setEntityFont('recipe', id, value)
+      return
+    }
+
+    try {
+      await updateRecipe({ id, fontFamily: fontToApi(value) }).unwrap()
+      fonts.setEntityFont('recipe', id, 'inherit')
+      dispatch(pushToast('Шрифт рецепта сохранён'))
+    } catch (apiError) {
+      dispatch(pushToast(getApiErrorMessage(apiError), 'error'))
+    }
+  }
+
   return (
     <div>
       <nav
@@ -110,7 +130,7 @@ export default function RecipePage() {
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <IconImage kind="recipe" id={recipe.id} hasIcon={Boolean(recipe.iconUrl)} className="h-16 w-16" />
+          <IconImage kind="recipe" id={recipe.id} iconUrl={recipe.iconUrl} className="h-16 w-16" />
           <div>
             <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{recipe.title}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
@@ -124,9 +144,11 @@ export default function RecipePage() {
         </div>
         <div className="flex flex-wrap gap-2 self-start">
           <FontMenu
-            value={fontOverride}
+            value={fontMenuValue}
             label="Шрифт рецепта"
-            onChange={(value) => fonts.setEntityFont('recipe', id, value)}
+            includeInherit={!canChangeFont}
+            hint={canChangeFont ? 'Сохраняется для всех читателей' : 'Сохраняется в этом браузере'}
+            onChange={handleFontChange}
           />
           <FavoriteButton kind="recipe" id={recipe.id} favorite={Boolean(recipe.favorite)} />
           {canEdit(recipe, user) ? (

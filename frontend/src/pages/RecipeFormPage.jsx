@@ -11,6 +11,7 @@ import { useGetBookQuery, useGetBooksQuery } from '../api/booksApi'
 import { useGetCategoriesQuery } from '../api/dictionariesApi'
 import EmptyState from '../components/EmptyState'
 import ErrorBanner from '../components/ErrorBanner'
+import FontPicker from '../components/FontPicker'
 import FormField from '../components/FormField'
 import IconUploader from '../components/IconUploader'
 import IngredientPicker from '../components/IngredientPicker'
@@ -242,6 +243,9 @@ export default function RecipeFormPage({ propose = false }) {
         }
 
         const patch = buildPatch(initial ?? {}, recipeFormToPayload(form))
+
+        // шрифт — оформление, а не содержание рецепта: в предложение не попадает
+        delete patch.fontFamily
 
         if (!Object.keys(patch).length) {
           setError('Измените хотя бы одно поле рецепта — иначе предложение пустое')
@@ -545,6 +549,25 @@ export default function RecipeFormPage({ propose = false }) {
             </FormField>
           </div>
         </section>
+
+        {isPropose ? null : (
+          <section className="card">
+            <div className="card-body space-y-3">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Шрифт</h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Шрифт текста рецепта видят все читатели; на странице рецепта они могут
+                  переопределить его для себя.
+                </p>
+              </div>
+              <FontPicker
+                label="Шрифт рецепта"
+                value={form.fontFamily}
+                onChange={(value) => setForm((previous) => ({ ...previous, fontFamily: value }))}
+              />
+            </div>
+          </section>
+        )}
 
         <section className="card">
           <div className="card-body space-y-4">

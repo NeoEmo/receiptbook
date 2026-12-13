@@ -1,9 +1,9 @@
-import { fontOptions, fontStack } from '../utils/appearance'
+import { fontOptions, fontStack, serverFontOption } from '../utils/appearance'
 
 const inheritOption = {
   value: 'inherit',
   label: 'Как у вас по умолчанию',
-  hint: 'Шрифт из профиля',
+  hint: 'Шрифт из настроек',
 }
 
 /**
@@ -12,15 +12,27 @@ const inheritOption = {
  * @param {string} props.value
  * @param {(value: string) => void} props.onChange
  * @param {boolean} [props.includeInherit] добавить вариант «как по умолчанию»
+ * @param {boolean} [props.includeServer] добавить вариант «как у книги»
  * @param {string} [props.label]
  */
-export default function FontPicker({ value, onChange, includeInherit = false, label = 'Шрифт текста' }) {
-  const options = includeInherit ? [inheritOption, ...fontOptions] : fontOptions
+export default function FontPicker({
+  value,
+  onChange,
+  includeInherit = false,
+  includeServer = false,
+  label = 'Шрифт текста',
+}) {
+  const options = [
+    ...(includeInherit ? [inheritOption] : []),
+    ...(includeServer ? [serverFontOption] : []),
+    ...fontOptions,
+  ]
 
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
       {options.map((option) => {
         const active = value === option.value
+        const stack = fontStack(option.value)
 
         return (
           <button
@@ -37,11 +49,7 @@ export default function FontPicker({ value, onChange, includeInherit = false, la
           >
             <span
               className="block text-sm font-medium"
-              style={
-                option.value === 'inherit' || option.value === 'default'
-                  ? undefined
-                  : { fontFamily: fontStack(option.value) }
-              }
+              style={stack ? { fontFamily: stack } : undefined}
             >
               {option.label}
             </span>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useDeleteBookMutation, useForkBookMutation, useGetBookQuery } from '../api/booksApi'
+import { useDeleteBookMutation, useForkBookMutation, useGetBookQuery, useUpdateBookMutation } from '../api/booksApi'
 import { useGetRecipesQuery } from '../api/recipesApi'
 import ConfirmDialog from '../components/ConfirmDialog'
 import CollaboratorsSection from '../components/CollaboratorsSection'
@@ -22,7 +22,7 @@ import { usePageParam } from '../hooks/usePageParam'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useFontSettings } from '../hooks/useFontSettings'
 import { getApiErrorMessage } from '../utils/errors'
-import { contentFontStyle } from '../utils/appearance'
+import { contentFontStyle, fontFromApi, fontToApi } from '../utils/appearance'
 import { formatDateTime, plural } from '../utils/format'
 import { labelOf, visibilityLabels } from '../utils/labels'
 import { canDelete, canEdit, canFork } from '../utils/permissions'
@@ -45,13 +45,13 @@ export default function BookPage() {
   const dispatch = useDispatch()
   const user = useCurrentUser()
   const fonts = useFontSettings()
-  const bookFont = fonts.fontFor('book', id)
   const fontOverride = fonts.settings.book?.[id] ?? 'inherit'
   const [isConfirmOpen, setConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [forkError, setForkError] = useState('')
   const [deleteBook, { isLoading: isDeleting }] = useDeleteBookMutation()
   const [forkBook, { isLoading: isForking }] = useForkBookMutation()
+  const [updateBook] = useUpdateBookMutation()
 
   const bookQuery = useGetBookQuery(id)
   const recipesQuery = useGetRecipesQuery(
@@ -137,6 +137,27 @@ export default function BookPage() {
     return null
   }
 
+  const serverFont = fontFromApi(book.fontFamily)
+  const bookFont = fonts.fontFor('book', id, serverFont)
+  const canChangeFont = canEdit(book, user)
+  // у автора показываем фактический шрифт, у читателя — личное переопределение
+  const fontMenuValue = canChangeFont ? bookFont : fontOverride
+
+  const handleFontChange = async (value) => {
+    if (!canChangeFont) {
+      fonts.setEntityFont('book', id, value)
+      return
+    }
+
+    try {
+      await updateBook({ id, fontFamily: fontToApi(value) }).unwrap()
+      fonts.setEntityFont('book', id, 'inherit')
+      dispatch(pushToast('Шрифт книги сохранён'))
+    } catch (apiError) {
+      dispatch(pushToast(getApiErrorMessage(apiError), 'error'))
+    }
+  }
+
   return (
     <div>
       <nav
@@ -150,7 +171,7 @@ export default function BookPage() {
 
       <header className="mb-6 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div className="flex flex-wrap items-center gap-2">
-          <IconImage kind="book" id={book.id} hasIcon={Boolean(book.iconUrl)} className="h-14 w-14" />
+          <IconImage kind="book" id={book.id} iconUrl={book.iconUrl} className="h-14 w-14" />
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{book.title}</h1>
           <span className="badge">{labelOf(visibilityLabels, book.visibility)}</span>
         </div>
@@ -173,9 +194,11 @@ export default function BookPage() {
 
           <div className="flex flex-wrap gap-2">
             <FontMenu
-              value={fontOverride}
+              value={fontMenuValue}
               label="Шрифт книги"
-              onChange={(value) => fonts.setEntityFont('book', id, value)}
+              includeInherit={!canChangeFont}
+              hint={canChangeFont ? 'Сохраняется для всех читателей' : 'Сохраняется в этом браузере'}
+              onChange={handleFontChange}
             />
             <FavoriteButton kind="book" id={book.id} favorite={Boolean(book.favorite)} />
 

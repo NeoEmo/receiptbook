@@ -1,7 +1,7 @@
 export const FONTS_STORAGE_KEY = 'receiptbook:fonts'
 
 /**
- * Варианты шрифта для текста книг и рецептов.
+ * Варианты шрифта текста книг и рецептов.
  * `default` — системный шрифт приложения, `serif` и `mono` — альтернативы.
  */
 export const fontOptions = [
@@ -10,12 +10,40 @@ export const fontOptions = [
   { value: 'mono', label: 'Машинописный', hint: 'Моноширинный' },
 ]
 
+/** Личный шрифт «как у книги»: берём `fontFamily` из DTO. */
+export const serverFontOption = {
+  value: 'server',
+  label: 'Как у книги',
+  hint: 'Шрифт автора',
+}
+
 const FONT_STACKS = {
   serif: 'Cambria, Georgia, "Times New Roman", "Noto Serif", serif',
   mono: 'ui-monospace, SFMono-Regular, "Courier New", monospace',
 }
 
+const API_TO_KEY = { DEFAULT: 'default', SERIF: 'serif', MONO: 'mono' }
+const KEY_TO_API = { default: 'DEFAULT', serif: 'SERIF', mono: 'MONO' }
+
 const KINDS = ['book', 'recipe']
+
+/**
+ * `fontFamily` из API → локальный ключ.
+ * @param {string|null|undefined} value
+ * @returns {'default'|'serif'|'mono'}
+ */
+export function fontFromApi(value) {
+  return API_TO_KEY[value] ?? 'default'
+}
+
+/**
+ * Локальный ключ → `fontFamily` для PATCH.
+ * @param {string|null|undefined} value
+ * @returns {'DEFAULT'|'SERIF'|'MONO'}
+ */
+export function fontToApi(value) {
+  return KEY_TO_API[value] ?? 'DEFAULT'
+}
 
 /**
  * @param {string|null|undefined} value
@@ -26,8 +54,17 @@ export function isValidFont(value) {
 }
 
 /**
- * CSS-стек для выбранного шрифта. Для `default` возвращает null — тогда
- * страница не переопределяет шрифт приложения.
+ * Общая настройка может быть «как у книги» (`server`).
+ * @param {string|null|undefined} value
+ * @returns {boolean}
+ */
+export function isValidGlobalFont(value) {
+  return value === 'server' || isValidFont(value)
+}
+
+/**
+ * CSS-стек для выбранного шрифта. Для `default`/`server` возвращает null —
+ * тогда страница не переопределяет шрифт.
  * @param {string|null|undefined} value
  * @returns {string|null}
  */
@@ -39,7 +76,7 @@ export function fontStack(value) {
  * @returns {{global: string, book: Record<string, string>, recipe: Record<string, string>}}
  */
 export function defaultFontSettings() {
-  return { global: 'default', book: {}, recipe: {} }
+  return { global: 'server', book: {}, recipe: {} }
 }
 
 function normalizeSettings(value) {
@@ -49,7 +86,11 @@ function normalizeSettings(value) {
     return settings
   }
 
-  if (isValidFont(value.global)) {
+  // миграция: раньше `default` был значением по умолчанию и означал «шрифт приложения»;
+  // теперь по умолчанию показываем шрифт автора
+  if (value.global === 'default') {
+    settings.global = 'server'
+  } else if (isValidGlobalFont(value.global)) {
     settings.global = value.global
   }
 
@@ -96,16 +137,29 @@ export function writeFontSettings(settings) {
 }
 
 /**
- * Шрифт для конкретной книги/рецепта: личное переопределение важнее общего.
+ * Шрифт для конкретной книги/рецепта.
+ *
+ * Приоритет: личное переопределение → общая настройка → `fontFamily` с сервера
+ * (`serverFont`, по умолчанию `default`).
+ *
  * @param {object} settings
  * @param {'book'|'recipe'} kind
  * @param {number|string|undefined} id
+ * @param {'default'|'serif'|'mono'} [serverFont]
  * @returns {string}
  */
-export function resolveFont(settings, kind, id) {
+export function resolveFont(settings, kind, id, serverFont = 'default') {
   const override = settings?.[kind]?.[String(id)]
 
-  return isValidFont(override) ? override : settings?.global ?? 'default'
+  if (isValidFont(override)) {
+    return override
+  }
+
+  if (settings?.global === 'server') {
+    return isValidFont(serverFont) ? serverFont : 'default'
+  }
+
+  return isValidGlobalFont(settings?.global) ? settings.global : 'server'
 }
 
 /**
@@ -114,7 +168,7 @@ export function resolveFont(settings, kind, id) {
  * @returns {object} новые настройки
  */
 export function withGlobalFont(settings, font) {
-  return { ...settings, global: isValidFont(font) ? font : 'default' }
+  return { ...settings, global: isValidGlobalFont(font) ? font : 'server' }
 }
 
 /**

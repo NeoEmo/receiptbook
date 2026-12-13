@@ -70,16 +70,18 @@ describe('buildProposalDiff', () => {
     expect(buildProposalDiff({}, null)).toEqual([])
   })
 
-  it('игнорирует null: сервер так помечает неизменённые поля', () => {
-    const diff = buildProposalDiff(
-      { title: null, time: 15, description: null, categoryId: null },
-      recipe,
-    )
+  it('показывает явную очистку поля', () => {
+    const diff = buildProposalDiff({ description: null, tagIds: null, steps: null }, recipe)
 
-    expect(diff).toEqual([{ label: 'Время', before: '10 мин', after: '15 мин' }])
+    expect(diff.find((item) => item.label === 'Описание')).toEqual({
+      label: 'Описание',
+      before: 'Простая',
+      after: '—',
+    })
+    expect(diff.find((item) => item.label === 'Теги').after).toEqual([])
+    expect(diff.find((item) => item.label === 'Шаги').after).toEqual([])
   })
 })
-
 describe('статусы предложений', () => {
   it('переводит статусы', () => {
     expect(proposalStatusLabel('PENDING')).toBe('Ожидает решения')
