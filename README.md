@@ -85,6 +85,7 @@ Backend при этом должен быть запущен отдельно (`
 | Профиль | База | Назначение |
 |---|---|---|
 | `local` (по умолчанию) | H2 file | локальная версия с сохранением данных |
+| `local-self-hosting` | PostgreSQL (Docker) | домашний сервер: приложение и база на своём ПК, доступ по WiFi |
 | `test` | H2 in-memory | интеграционные тесты |
 | `web` | PostgreSQL | серверный запуск |
 
@@ -104,6 +105,10 @@ APP_ADMIN_PASSWORD     # обязателен для web
 
 В профиле `web` `APP_ADMIN_EMAIL` и `APP_ADMIN_PASSWORD` обязательны: без них
 приложение завершит запуск с понятным сообщением.
+
+Профиль `local-self-hosting` использует тот же обязательный администратор, но
+локальный PostgreSQL в Docker и доступ по домашней сети. Полный гайд —
+[`docs/local-hosting.md`](docs/local-hosting.md).
 
 ## Аутентификация
 
@@ -471,8 +476,10 @@ make dist
 dist/
   receiptbook.jar
   .secrets/
-  run.cmd
-  run.sh
+  run.cmd                       локальный запуск (H2, 127.0.0.1)
+  run-lan.cmd                   self-hosting (PostgreSQL, 0.0.0.0)
+  selfhosting.env.example.cmd   образец переменных для run-lan.cmd
+  docker-compose.local-pg.yml   PostgreSQL для self-hosting
 ```
 
 Запуск:

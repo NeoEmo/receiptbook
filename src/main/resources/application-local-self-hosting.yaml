@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: ${APP_DB_URL:jdbc:postgresql://localhost:5433/receiptbook}
+    username: ${APP_DB_USER:receiptbook}
+    password: ${APP_DB_PASSWORD:receiptbook}
+  flyway:
+    locations: classpath:db/migration/postgresql
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  h2:
+    console:
+      enabled: false
+
+app:
+  admin:
+    email: ${APP_ADMIN_EMAIL:}
+    password: ${APP_ADMIN_PASSWORD:}
+  auth:
+    refresh-cookie-secure: false
+    email-verification-enabled: ${APP_AUTH_EMAIL_VERIFICATION_ENABLED:false}
+    first-user-admin: false
+  mail:
+    mailpit:
+      enabled: false
+    duplicate-to-mailpit: false
+    fallback-to-mailpit: false

@@ -13,9 +13,12 @@ import org.springframework.stereotype.Component;
  * <p>
  * Если {@code APP_ADMIN_EMAIL} или {@code APP_ADMIN_PASSWORD} не заданы,
  * приложение завершает запуск с понятным сообщением.
+ * <p>
+ * Профиль {@code local-self-hosting} использует то же поведение: домашний стенд
+ * нельзя случайно оставить с дефолтным {@code admin/admin}.
  */
 @Component
-@Profile("web")
+@Profile({"web", "local-self-hosting"})
 public class WebAdminInitializer implements ApplicationRunner {
 	private final AdminBootstrapService adminBootstrapService;
 	private final String email;

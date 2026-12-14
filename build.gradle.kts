@@ -168,9 +168,10 @@ tasks.register<Sync>("dist") {
         into(".secrets")
     }
     from(layout.projectDirectory.dir("scripts")) {
-        include("run-local.cmd", "run-local.sh")
-        rename { name -> if (name == "run-local.cmd") "run.cmd" else "run.sh" }
+        include("run-local.cmd", "run-local.sh", "run-lan.cmd", "selfhosting.env.example.cmd")
+        rename { name -> if (name == "run-local.cmd") "run.cmd" else if (name == "run-local.sh") "run.sh" else name }
     }
+    from(layout.projectDirectory.file("docker-compose.local-pg.yml"))
     doLast {
         layout.projectDirectory.file("dist/run.sh").asFile.setExecutable(true)
     }

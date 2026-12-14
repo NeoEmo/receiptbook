@@ -37,7 +37,9 @@ dist/
 data/
 uploads/
 backups/
+logs/
 .env
+selfhosting.env.cmd
 
 # Generated code dump
 all_java.txt
