@@ -124,4 +124,23 @@ else
 endif
 
 create-all-txt-java:
-	find src -type f -name "*.java" -exec cat {} + > all_code.txt
+	find src -type f -name "*.java" -exec cat {} + > all_java.txt
+
+create-all-txt-js:
+	find src/frontend -type f -name "*.js" -exec cat {} + > all_js.txt
+
+create-all-txt-jsx:
+	find src/frontend -type f -name "*.jsx" -exec cat {} + > all_jsx.txt
+
+create-all-txt-css:
+	find src/frontend -type f -name "*.css" -exec cat {} + > all_css.txt
+
+create-all-txt-html:
+	find src/frontend -type f -name "*.html" exec cat {} + > all_html.txt
+
+all-dump-code:
+	create-all-txt-java
+	create-all-txt-js
+	create-all-txt-jsx
+	create-all-txt-css
+	create-all-txt-html
