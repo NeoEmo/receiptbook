@@ -102,6 +102,20 @@
     --shadow-lg: 0 12px 24px -6px rgb(44 64 44 / 0.14), 0 4px 10px -4px rgb(44 64 44 / 0.08);
   }
 
+  /* Светлая «Сад»: акцент чуть ярче, фон и карточки остаются шалфейными.
+     Тёмная версия использует значения из блока выше. */
+  html[data-style='sage']:not(.dark) {
+    --color-sky-50: #edf7ea;
+    --color-sky-100: #d9efd4;
+    --color-sky-200: #b9e2b1;
+    --color-sky-300: #8fca86;
+    --color-sky-500: #4a9a44;
+    --color-sky-600: #358335;
+    --color-sky-700: #2f7033;
+    --color-sky-800: #2a5e2e;
+    --color-sky-900: #234b26;
+  }
+
   html {
     color-scheme: light;
     /* на мобильных не мигает серая плашка при тапе по кнопкам и ссылкам */
