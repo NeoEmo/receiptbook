@@ -22,7 +22,7 @@ import { usePageParam } from '../hooks/usePageParam'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useFontSettings } from '../hooks/useFontSettings'
 import { getApiErrorMessage } from '../utils/errors'
-import { contentFontStyle, fontFromApi, fontToApi } from '../utils/appearance'
+import { contentTypographyStyle, fontFromApi, fontToApi } from '../utils/appearance'
 import { formatDateTime, plural } from '../utils/format'
 import { labelOf, visibilityLabels } from '../utils/labels'
 import { canDelete, canEdit, canFork } from '../utils/permissions'
@@ -197,6 +197,7 @@ export default function BookPage() {
               value={fontMenuValue}
               label="Шрифт книги"
               includeInherit={!canChangeFont}
+              catalog={!canChangeFont}
               hint={canChangeFont ? 'Сохраняется для всех читателей' : 'Сохраняется в этом браузере'}
               onChange={handleFontChange}
             />
@@ -240,7 +241,13 @@ export default function BookPage() {
         </p>
       ) : null}
 
-      <div style={contentFontStyle(bookFont)}>
+      <div
+        style={contentTypographyStyle(
+          bookFont,
+          fonts.settings.size,
+          fonts.settings.lineHeight,
+        )}
+      >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <section>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">

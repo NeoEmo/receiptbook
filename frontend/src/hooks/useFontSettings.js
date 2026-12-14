@@ -5,13 +5,16 @@ import {
   resolveFont,
   withEntityFont,
   withGlobalFont,
+  withLineHeight,
+  withReadingSize,
   writeFontSettings,
 } from '../utils/appearance'
 
 /**
- * Личные настройки шрифта: общий для книг/рецептов и переопределения по id.
- * Хранятся в localStorage, синхронизируются между вкладками через `storage`.
- * @returns {{settings: object, fontFor: Function, setGlobalFont: Function, setEntityFont: Function}}
+ * Личные настройки шрифта: общий для книг/рецептов, размер, интерлиньяж
+ * и переопределения по id. Хранятся в localStorage, синхронизируются
+ * между вкладками через событие `storage`.
+ * @returns {{settings: object, fontFor: Function, setGlobalFont: Function, setEntityFont: Function, setReadingSize: Function, setLineHeight: Function}}
  */
 export function useFontSettings() {
   const [settings, setSettings] = useState(readFontSettings)
@@ -43,10 +46,27 @@ export function useFontSettings() {
     [persist],
   )
 
+  const setReadingSize = useCallback(
+    (size) => persist(withReadingSize(readFontSettings(), size)),
+    [persist],
+  )
+
+  const setLineHeight = useCallback(
+    (lineHeight) => persist(withLineHeight(readFontSettings(), lineHeight)),
+    [persist],
+  )
+
   const fontFor = useCallback(
     (kind, id, serverFont = 'default') => resolveFont(settings, kind, id, serverFont),
     [settings],
   )
 
-  return { settings, fontFor, setGlobalFont, setEntityFont }
+  return {
+    settings,
+    fontFor,
+    setGlobalFont,
+    setEntityFont,
+    setReadingSize,
+    setLineHeight,
+  }
 }

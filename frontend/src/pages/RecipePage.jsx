@@ -18,7 +18,7 @@ import { pushToast } from '../features/toast/toastSlice'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useFontSettings } from '../hooks/useFontSettings'
 import { getApiErrorMessage } from '../utils/errors'
-import { contentFontStyle, fontFromApi, fontToApi } from '../utils/appearance'
+import { contentTypographyStyle, fontFromApi, fontToApi } from '../utils/appearance'
 import { formatDateTime, formatMinutes } from '../utils/format'
 import { cuisineLabels, difficultyLabels, labelOf } from '../utils/labels'
 import { canDelete, canEdit } from '../utils/permissions'
@@ -147,6 +147,7 @@ export default function RecipePage() {
             value={fontMenuValue}
             label="Шрифт рецепта"
             includeInherit={!canChangeFont}
+            catalog={!canChangeFont}
             hint={canChangeFont ? 'Сохраняется для всех читателей' : 'Сохраняется в этом браузере'}
             onChange={handleFontChange}
           />
@@ -171,7 +172,13 @@ export default function RecipePage() {
         </div>
       </div>
 
-      <div style={contentFontStyle(recipeFont)}>
+      <div
+        style={contentTypographyStyle(
+          recipeFont,
+          fonts.settings.size,
+          fonts.settings.lineHeight,
+        )}
+      >
         <div className="card mb-6">
         <div className="card-body">
           <p className="whitespace-pre-line text-slate-700 dark:text-slate-200">

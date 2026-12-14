@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { fontOptions, fontStack } from '../utils/appearance'
+import { fontOptions, fontStack, serverFontOption } from '../utils/appearance'
+import { catalogByCategory } from '../utils/fontCatalog'
 
 const inheritOption = {
   value: 'inherit',
@@ -23,7 +24,7 @@ function OptionButton({ option, active, onSelect }) {
       <span
         className="block text-sm font-medium"
         style={
-          option.value === 'inherit' || option.value === 'default'
+          option.value === 'inherit' || option.value === 'server'
             ? undefined
             : { fontFamily: fontStack(option.value) }
         }
@@ -37,11 +38,16 @@ function OptionButton({ option, active, onSelect }) {
 
 /**
  * Компактное меню «Aa» в шапке книги или рецепта: шрифт только для этой страницы.
+ *
+ * Автору доступны только три серверных пресета (их видит и DTO), читателю —
+ * весь каталог «Шрифты 2.0», который хранится в браузере.
+ *
  * @param {object} props
  * @param {string} props.value текущее значение или `inherit`
  * @param {(value: string) => void} props.onChange
  * @param {string} props.label подпись кнопки и меню
  * @param {boolean} [props.includeInherit] показывать «как у вас по умолчанию»
+ * @param {boolean} [props.catalog] показать каталог шрифтов вместо трёх пресетов
  * @param {string} [props.hint] подпись внизу меню
  */
 export default function FontMenu({
@@ -49,6 +55,7 @@ export default function FontMenu({
   onChange,
   label,
   includeInherit = true,
+  catalog = false,
   hint = 'Сохраняется в этом браузере',
 }) {
   const [open, setOpen] = useState(false)
@@ -85,6 +92,27 @@ export default function FontMenu({
     setOpen(false)
   }
 
+  const systemOptions = [
+    ...(includeInherit ? [inheritOption] : []),
+    ...(catalog ? [serverFontOption] : []),
+    ...fontOptions,
+  ]
+
+  const groups = catalog
+    ? [
+        { key: 'system', label: 'Системные', options: systemOptions },
+        ...catalogByCategory().map(({ key, label: groupLabel, fonts }) => ({
+          key,
+          label: groupLabel,
+          options: fonts.map((font) => ({
+            value: font.id,
+            label: font.label,
+            hint: font.hint,
+          })),
+        })),
+      ]
+    : [{ key: 'system', label: null, options: systemOptions }]
+
   return (
     <div className="relative" ref={containerRef}>
       <button
@@ -101,32 +129,30 @@ export default function FontMenu({
 
       {open ? (
         <div
-          className="absolute right-0 z-40 mt-2 w-64 rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+          className="absolute right-0 z-40 mt-2 max-h-[70vh] w-72 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-900"
           role="radiogroup"
           aria-label={label}
         >
-          <p className="px-2 pb-1 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            {label}
-          </p>
+          {groups.map((group) => (
+            <div key={group.key}>
+              {group.label ? (
+                <p className="px-2 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  {group.label}
+                </p>
+              ) : null}
 
-          {includeInherit ? (
-            <OptionButton
-              option={inheritOption}
-              active={value === 'inherit'}
-              onSelect={() => select('inherit')}
-            />
-          ) : null}
-
-          {fontOptions.map((option) => (
-            <OptionButton
-              key={option.value}
-              option={option}
-              active={value === option.value}
-              onSelect={() => select(option.value)}
-            />
+              {group.options.map((option) => (
+                <OptionButton
+                  key={option.value}
+                  option={option}
+                  active={value === option.value}
+                  onSelect={() => select(option.value)}
+                />
+              ))}
+            </div>
           ))}
 
-          <p className="px-2 pt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>
+          <p className="px-2 pt-2 text-xs text-slate-500 dark:text-slate-400">{hint}</p>
         </div>
       ) : null}
     </div>

@@ -1,8 +1,10 @@
+import { getCatalogFont } from './fontCatalog'
+
 export const FONTS_STORAGE_KEY = 'receiptbook:fonts'
 
 /**
- * Варианты шрифта текста книг и рецептов.
- * `default` — системный шрифт приложения, `serif` и `mono` — альтернативы.
+ * Системные пресеты: участвуют в серверном `fontFamily` и остаются
+ * доступны авторам, пока бэкенд знает только DEFAULT/SERIF/MONO.
  */
 export const fontOptions = [
   { value: 'default', label: 'Как в приложении', hint: 'Без изменений' },
@@ -17,7 +19,7 @@ export const serverFontOption = {
   hint: 'Шрифт автора',
 }
 
-const FONT_STACKS = {
+const SYSTEM_FONT_STACKS = {
   serif: 'Cambria, Georgia, "Times New Roman", "Noto Serif", serif',
   mono: 'ui-monospace, SFMono-Regular, "Courier New", monospace',
 }
@@ -26,6 +28,39 @@ const API_TO_KEY = { DEFAULT: 'default', SERIF: 'serif', MONO: 'mono' }
 const KEY_TO_API = { default: 'DEFAULT', serif: 'SERIF', mono: 'MONO' }
 
 const KINDS = ['book', 'recipe']
+
+/** Размеры текста для личного чтения. */
+export const readingSizeOptions = [
+  { value: 'sm', label: 'Мелкий', scale: 0.94 },
+  { value: 'md', label: 'Обычный', scale: 1 },
+  { value: 'lg', label: 'Крупный', scale: 1.1 },
+  { value: 'xl', label: 'Очень крупный', scale: 1.2 },
+]
+
+/** Интерлиньяж для основного текста. */
+export const lineHeightOptions = [
+  { value: 'compact', label: 'Плотный', lineHeight: 1.45 },
+  { value: 'normal', label: 'Обычный', lineHeight: null },
+  { value: 'loose', label: 'Свободный', lineHeight: 1.75 },
+]
+
+// Tailwind v4 считает text-* из CSS-переменных, поэтому масштаб можно
+// применять точечно на обёртке страницы, не переписывая компоненты.
+const TEXT_TOKENS = [
+  ['xs', 0.75],
+  ['sm', 0.875],
+  ['base', 1],
+  ['lg', 1.125],
+  ['xl', 1.25],
+]
+
+function isValidReadingSize(value) {
+  return readingSizeOptions.some((option) => option.value === value)
+}
+
+function isValidLineHeight(value) {
+  return lineHeightOptions.some((option) => option.value === value)
+}
 
 /**
  * `fontFamily` из API → локальный ключ.
@@ -37,7 +72,8 @@ export function fontFromApi(value) {
 }
 
 /**
- * Локальный ключ → `fontFamily` для PATCH.
+ * Локальный системный ключ → `fontFamily` для PATCH.
+ * Каталог «Шрифтов 2.0» пока только личный: бэкенд знает три значения.
  * @param {string|null|undefined} value
  * @returns {'DEFAULT'|'SERIF'|'MONO'}
  */
@@ -50,7 +86,11 @@ export function fontToApi(value) {
  * @returns {boolean}
  */
 export function isValidFont(value) {
-  return value === 'default' || Object.prototype.hasOwnProperty.call(FONT_STACKS, value)
+  return (
+    value === 'default' ||
+    Object.prototype.hasOwnProperty.call(SYSTEM_FONT_STACKS, value) ||
+    Boolean(getCatalogFont(value))
+  )
 }
 
 /**
@@ -63,20 +103,42 @@ export function isValidGlobalFont(value) {
 }
 
 /**
+ * В переопределении конкретной книги/рецепта можно попросить «шрифт автора»
+ * (`server`) — он важнее общей настройки, но не сохраняется на сервер.
+ * @param {string|null|undefined} value
+ * @returns {boolean}
+ */
+function isValidEntityFont(value) {
+  return value === 'server' || isValidFont(value)
+}
+
+/**
  * CSS-стек для выбранного шрифта. Для `default`/`server` возвращает null —
  * тогда страница не переопределяет шрифт.
  * @param {string|null|undefined} value
  * @returns {string|null}
  */
 export function fontStack(value) {
-  return FONT_STACKS[value] ?? null
+  const catalogFont = getCatalogFont(value)
+
+  if (catalogFont) {
+    return catalogFont.stack
+  }
+
+  return SYSTEM_FONT_STACKS[value] ?? null
 }
 
 /**
- * @returns {{global: string, book: Record<string, string>, recipe: Record<string, string>}}
+ * @returns {{global: string, size: string, lineHeight: string, book: Record<string, string>, recipe: Record<string, string>}}
  */
 export function defaultFontSettings() {
-  return { global: 'server', book: {}, recipe: {} }
+  return {
+    global: 'server',
+    size: 'md',
+    lineHeight: 'normal',
+    book: {},
+    recipe: {},
+  }
 }
 
 function normalizeSettings(value) {
@@ -94,6 +156,14 @@ function normalizeSettings(value) {
     settings.global = value.global
   }
 
+  if (isValidReadingSize(value.size)) {
+    settings.size = value.size
+  }
+
+  if (isValidLineHeight(value.lineHeight)) {
+    settings.lineHeight = value.lineHeight
+  }
+
   for (const kind of KINDS) {
     const map = value[kind]
 
@@ -102,7 +172,7 @@ function normalizeSettings(value) {
     }
 
     for (const [id, font] of Object.entries(map)) {
-      if (isValidFont(font)) {
+      if (isValidEntityFont(font)) {
         settings[kind][id] = font
       }
     }
@@ -113,7 +183,7 @@ function normalizeSettings(value) {
 
 /**
  * Читает настройки шрифтов из localStorage (приватный режим не роняет страницу).
- * @returns {{global: string, book: Record<string, string>, recipe: Record<string, string>}}
+ * @returns {object}
  */
 export function readFontSettings() {
   try {
@@ -126,7 +196,7 @@ export function readFontSettings() {
 }
 
 /**
- * @param {{global: string, book: Record<string, string>, recipe: Record<string, string>}} settings
+ * @param {object} settings
  */
 export function writeFontSettings(settings) {
   try {
@@ -151,6 +221,10 @@ export function writeFontSettings(settings) {
 export function resolveFont(settings, kind, id, serverFont = 'default') {
   const override = settings?.[kind]?.[String(id)]
 
+  if (override === 'server') {
+    return isValidFont(serverFont) ? serverFont : 'default'
+  }
+
   if (isValidFont(override)) {
     return override
   }
@@ -172,6 +246,24 @@ export function withGlobalFont(settings, font) {
 }
 
 /**
+ * @param {object} settings
+ * @param {'sm'|'md'|'lg'|'xl'} size
+ * @returns {object}
+ */
+export function withReadingSize(settings, size) {
+  return { ...settings, size: isValidReadingSize(size) ? size : 'md' }
+}
+
+/**
+ * @param {object} settings
+ * @param {'compact'|'normal'|'loose'} lineHeight
+ * @returns {object}
+ */
+export function withLineHeight(settings, lineHeight) {
+  return { ...settings, lineHeight: isValidLineHeight(lineHeight) ? lineHeight : 'normal' }
+}
+
+/**
  * Ставит или сбрасывает (`inherit`) шрифт конкретной книги/рецепта.
  * @param {object} settings
  * @param {'book'|'recipe'} kind
@@ -185,7 +277,7 @@ export function withEntityFont(settings, kind, id, font) {
 
   if (font === 'inherit') {
     delete map[key]
-  } else if (isValidFont(font)) {
+  } else if (isValidEntityFont(font)) {
     map[key] = font
   }
 
@@ -193,12 +285,34 @@ export function withEntityFont(settings, kind, id, font) {
 }
 
 /**
- * Инлайн-стиль для обёртки страницы книги/рецепта.
+ * Инлайн-стиль для обёртки страницы книги/рецепта: шрифт, размер и интерлиньяж.
  * @param {string} font
- * @returns {{fontFamily: string}|undefined}
+ * @param {'sm'|'md'|'lg'|'xl'} [size]
+ * @param {'compact'|'normal'|'loose'} [lineHeight]
+ * @returns {object|undefined}
  */
-export function contentFontStyle(font) {
+export function contentTypographyStyle(font, size = 'md', lineHeight = 'normal') {
   const stack = fontStack(font)
+  const sizeOption = readingSizeOptions.find((option) => option.value === size)
+  const lineOption = lineHeightOptions.find((option) => option.value === lineHeight)
 
-  return stack ? { fontFamily: stack } : undefined
+  const style = {}
+
+  if (stack) {
+    style.fontFamily = stack
+  }
+
+  if (sizeOption && sizeOption.scale !== 1) {
+    for (const [token, rem] of TEXT_TOKENS) {
+      style[`--text-${token}`] = `${(rem * sizeOption.scale).toFixed(3)}rem`
+    }
+  }
+
+  if (lineOption?.lineHeight) {
+    for (const [token] of TEXT_TOKENS) {
+      style[`--text-${token}--line-height`] = String(lineOption.lineHeight)
+    }
+  }
+
+  return Object.keys(style).length ? style : undefined
 }
