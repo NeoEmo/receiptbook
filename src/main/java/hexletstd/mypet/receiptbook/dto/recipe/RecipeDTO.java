@@ -6,7 +6,6 @@ import hexletstd.mypet.receiptbook.dto.category.CategoryDTO;
 import hexletstd.mypet.receiptbook.dto.tag.TagDTO;
 import hexletstd.mypet.receiptbook.model.enums.Cuisine;
 import hexletstd.mypet.receiptbook.model.enums.Difficulty;
-import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.Getter;
@@ -34,7 +33,7 @@ public class RecipeDTO {
 	private List<StepDTO> steps;
 	private List<RecipeIngredientDTO> ingredients;
 	private String iconUrl;
-	private FontFamily fontFamily;
+	private String fontFamily;
 	private boolean canEdit;
 	private boolean canDelete;
 	private Long createdById;

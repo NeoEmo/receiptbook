@@ -3,7 +3,6 @@ package hexletstd.mypet.receiptbook.dto.recipe;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import hexletstd.mypet.receiptbook.model.enums.Cuisine;
 import hexletstd.mypet.receiptbook.model.enums.Difficulty;
-import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import java.util.List;
 import java.util.Set;
 import lombok.Getter;
@@ -19,7 +18,7 @@ public class RecipePatchDTO {
 	private JsonNullable<Long> categoryId;
 	private JsonNullable<Difficulty> difficulty;
 	private JsonNullable<Cuisine> cuisine;
-	private JsonNullable<FontFamily> fontFamily;
+	private JsonNullable<String> fontFamily;
 	private JsonNullable<Integer> portions;
 	private JsonNullable<Integer> calories;
 	private JsonNullable<Integer> time;

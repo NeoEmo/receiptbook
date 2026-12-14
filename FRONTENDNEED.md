@@ -51,11 +51,14 @@
   - `tags` — `[]`, если тегов нет;
   - `description` может отсутствовать в JSON;
   - `canEdit`, `canDelete`, `canManageCollaborators` — права текущего пользователя;
+  - `collaborator` — `true`, если текущий пользователь со-автор этой книги.
+    У владельца и админа всегда `false`: это признак со-авторства, а не доступа.
+    Годится для бейджа «Со-автор» в каталоге;
   - `forkedFromId`, `forkedFromTitle` — только для форков;
   - `rating` — средний рейтинг `Double 0..5`, `reviewCount` — число отзывов;
   - `favorite` — книга в избранном у текущего пользователя;
   - `iconUrl` — публичный URL иконки или отсутствует;
-  - `fontFamily` — `DEFAULT`, `SERIF`, `MONO`.
+  - `fontFamily` — идентификатор из `GET /api/config/public` → `fontFamilies`, по умолчанию `DEFAULT`.
 - `RecipeDTO`:
   - `description`, `sources`, `portions`, `calories`, `category` могут отсутствовать;
   - `difficulty`/`cuisine` — `UNKNOWN`, если не указаны;
@@ -64,7 +67,7 @@
   - `rating` — средний рейтинг `Double 0..5`, `reviewCount` — число отзывов;
   - `favorite` — рецепт в избранном у текущего пользователя;
   - `iconUrl` — публичный URL иконки или отсутствует;
-  - `fontFamily` — `DEFAULT`, `SERIF`, `MONO`.
+  - `fontFamily` — идентификатор из `GET /api/config/public` → `fontFamilies`, по умолчанию `DEFAULT`.
 - `UserDTO` содержит `hasPassword`: `false` для passwordless-аккаунта Google.
 
 ### Ошибки
@@ -124,6 +127,16 @@
 - `POST /api/ingredients` — создание; дубликат по названию → 409.
 - Прямые ссылки `/tags/{id}` теперь могут получать название через `GET /api/tags/{id}`;
   временный `?title=` можно оставить как fallback.
+
+### Книги, где я со-автор
+
+- `GET /api/books?collaborator=true` — только книги, где текущий пользователь в со-авторах.
+- Чужие публичные книги не попадают, даже если они доступны для чтения.
+- Гость с `collaborator=true` получает пустой список `200`.
+- Комбинируется с `q`, `tagId`, `favorite`; вместе с `authorId` даёт пересечение,
+  то есть обычно пустой список.
+- Вкладки личного стола: «Мои» — `authorId=<мой id>`, «Со-авторские» — `collaborator=true`.
+- Признак для бейджа — `collaborator` в `BookDTO`, а не сравнение `authorId` вручную.
 
 ### Видимость и права
 
@@ -456,8 +469,16 @@
 ### Шрифты
 
 - `fontFamily` в `BookDTO`/`RecipeDTO`, create и patch DTO.
-- Значения: `DEFAULT`, `SERIF`, `MONO`.
-- В PATCH можно сбросить в `DEFAULT`.
+- Значения — идентификаторы каталога: `DEFAULT`, `INTER`, `MANROPE`, `GOLOS_TEXT`, `LITERATA`,
+  `LORA`, `PT_SERIF`, `SOURCE_SERIF_4`, `JETBRAINS_MONO`, `CAVEAT`, `NEUCHA`.
+- Источник истины — `GET /api/config/public` → `fontFamilies`: показывать автору только этот список.
+- Регистр не важен: `lora` сохранится как `LORA`.
+- Неизвестный id → `400` с `fieldErrors.fontFamily` и перечислением допустимых.
+- В PATCH `fontFamily: null` сбрасывает в `DEFAULT`; отсутствие поля ничего не меняет.
+- Старые значения `SERIF`/`MONO` больше не принимаются: миграция перевела их
+  в `LITERATA` и `JETBRAINS_MONO`.
+- При импорте неизвестный шрифт заменяется на `DEFAULT`, а в `warnings` появляется строка
+  `Unknown font family, applied DEFAULT: …`.
 
 ### Временные рецепты (черновики со скриншотами)
 

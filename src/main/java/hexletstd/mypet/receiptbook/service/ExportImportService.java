@@ -21,7 +21,6 @@ import hexletstd.mypet.receiptbook.model.User;
 import hexletstd.mypet.receiptbook.model.enums.BookVisibility;
 import hexletstd.mypet.receiptbook.model.enums.Cuisine;
 import hexletstd.mypet.receiptbook.model.enums.Difficulty;
-import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import hexletstd.mypet.receiptbook.model.enums.Role;
 import hexletstd.mypet.receiptbook.model.enums.Unit;
 import hexletstd.mypet.receiptbook.repository.BookFavoriteRepository;
@@ -40,6 +39,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,6 +57,7 @@ public class ExportImportService {
 	private final IngredientRepository ingredientRepository;
 	private final CategoryRepository categoryRepository;
 	private final BookAccess bookAccess;
+	private final FontCatalog fontCatalog;
 
 	public ExportImportService(
 			BookRepository bookRepository,
@@ -66,7 +67,8 @@ public class ExportImportService {
 			TagRepository tagRepository,
 			IngredientRepository ingredientRepository,
 			CategoryRepository categoryRepository,
-			BookAccess bookAccess
+			BookAccess bookAccess,
+			FontCatalog fontCatalog
 	) {
 		this.bookRepository = bookRepository;
 		this.recipeRepository = recipeRepository;
@@ -76,6 +78,7 @@ public class ExportImportService {
 		this.ingredientRepository = ingredientRepository;
 		this.categoryRepository = categoryRepository;
 		this.bookAccess = bookAccess;
+		this.fontCatalog = fontCatalog;
 	}
 
 	/**
@@ -245,6 +248,13 @@ public class ExportImportService {
 		return dto;
 	}
 
+	private void applyFontFamily(String value, Consumer<String> setter, ImportResultDTO result) {
+		if (value != null && !value.isBlank() && !fontCatalog.isAllowed(value)) {
+			result.getWarnings().add("Unknown font family, applied DEFAULT: " + value);
+		}
+		setter.accept(fontCatalog.normalize(value));
+	}
+
 	private void importBook(ExportBookDTO dto, User user, ImportResultDTO result) {
 		String title = normalize(dto.getTitle());
 		if (title == null) {
@@ -262,7 +272,7 @@ public class ExportImportService {
 		book.setTitle(title);
 		book.setDescription(dto.getDescription());
 		book.setVisibility(dto.getVisibility() == null ? BookVisibility.PRIVATE : dto.getVisibility());
-		book.setFontFamily(dto.getFontFamily() == null ? FontFamily.DEFAULT : dto.getFontFamily());
+		applyFontFamily(dto.getFontFamily(), book::setFontFamily, result);
 		book.setAuthor(user);
 		book.setCreatedById(user.getId());
 		book.setUpdatedById(user.getId());
@@ -305,7 +315,7 @@ public class ExportImportService {
 		recipe.setCategory(resolveCategory(dto.getCategory(), user, result));
 		recipe.setDifficulty(dto.getDifficulty() == null ? Difficulty.UNKNOWN : dto.getDifficulty());
 		recipe.setCuisine(dto.getCuisine() == null ? Cuisine.UNKNOWN : dto.getCuisine());
-		recipe.setFontFamily(dto.getFontFamily() == null ? FontFamily.DEFAULT : dto.getFontFamily());
+		applyFontFamily(dto.getFontFamily(), recipe::setFontFamily, result);
 		recipe.setPortions(dto.getPortions());
 		recipe.setCalories(dto.getCalories());
 		recipe.setTime(Math.max(dto.getTime(), 1));

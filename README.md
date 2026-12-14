@@ -543,7 +543,7 @@ cd dist
 | GET | `/api/ingredients?q=&limit=` | все |
 | GET | `/api/ingredients/{id}` | все |
 | POST | `/api/ingredients` | авторизованный |
-| GET | `/api/books?page=&size=&sort=&q=&authorId=&tagId=&favorite=` | все с учётом видимости |
+| GET | `/api/books?page=&size=&sort=&q=&authorId=&tagId=&favorite=&collaborator=` | все с учётом видимости |
 | GET | `/api/books/{id}` | все с учётом видимости |
 | POST | `/api/books` | авторизованный |
 | PATCH | `/api/books/{id}` | владелец, админ или `WRITE`-со-автор |
@@ -599,6 +599,8 @@ cd dist
 - Владелец/админ добавляет со-автора по email с правами `READ`, `WRITE`, `DELETE`.
 - `WRITE`/`DELETE` неявно дают `READ`.
 - Права на рецепты наследуются от книги.
+- `GET /api/books?collaborator=true` возвращает только книги, где пользователь со-автор;
+  `BookDTO.collaborator` показывает этот признак для бейджа.
 - Предложения принимаются только для публичных книг; владелец применяет их через
   `accept`, при устаревшей версии — `409` и статус `CONFLICTED`.
 - Форк создаёт независимую приватную книгу текущего пользователя с атрибуцией
@@ -628,9 +630,16 @@ cd dist
 
 ## Шрифты
 
-- `fontFamily`: `DEFAULT`, `SERIF`, `MONO`.
-- Есть в `BookDTO`/`RecipeDTO`, create и patch DTO.
-- Сохраняется в БД и переносится при экспорте/импорте и форке.
+- `fontFamily` — строковый идентификатор шрифта, по умолчанию `DEFAULT`.
+- Каталог: `DEFAULT`, `INTER`, `MANROPE`, `GOLOS_TEXT`, `LITERATA`, `LORA`, `PT_SERIF`,
+  `SOURCE_SERIF_4`, `JETBRAINS_MONO`, `CAVEAT`, `NEUCHA`.
+- Есть в `BookDTO`/`RecipeDTO`, create и patch DTO; сохраняется в БД, переносится
+  при экспорте/импорте и форке.
+- Неизвестный идентификатор → `400` с `fieldErrors.fontFamily`; регистр не важен.
+- `GET /api/config/public` отдаёт `fontFamilies` — этот список и есть контракт.
+- Whitelist настраивается: `APP_FONTS_ALLOWED=INTER,LORA,PT_SERIF` (по умолчанию весь каталог).
+- Импорт с неизвестным шрифтом не падает: ставится `DEFAULT`, в `warnings` добавляется строка.
+- Миграция `V16` перевела старые `SERIF`/`MONO` в `LITERATA`/`JETBRAINS_MONO`.
 
 ## SPA-маршруты
 

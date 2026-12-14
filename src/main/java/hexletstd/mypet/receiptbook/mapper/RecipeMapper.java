@@ -7,13 +7,13 @@ import hexletstd.mypet.receiptbook.dto.recipe.RecipeIngredientDTO;
 import hexletstd.mypet.receiptbook.dto.recipe.RecipePatchDTO;
 import hexletstd.mypet.receiptbook.dto.recipe.StepCreateDTO;
 import hexletstd.mypet.receiptbook.dto.recipe.StepDTO;
+import hexletstd.mypet.receiptbook.model.FontFamilies;
 import hexletstd.mypet.receiptbook.model.Recipe;
 import hexletstd.mypet.receiptbook.model.RecipeIngredient;
 import hexletstd.mypet.receiptbook.model.Step;
 import hexletstd.mypet.receiptbook.model.Tag;
 import hexletstd.mypet.receiptbook.model.enums.Cuisine;
 import hexletstd.mypet.receiptbook.model.enums.Difficulty;
-import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import hexletstd.mypet.receiptbook.repository.TagRepository;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -103,7 +103,7 @@ public abstract class RecipeMapper {
 			recipe.setTags(new ArrayList<>());
 		}
 		if (recipe.getFontFamily() == null) {
-			recipe.setFontFamily(FontFamily.DEFAULT);
+			recipe.setFontFamily(FontFamilies.DEFAULT);
 		}
 		if (recipe.getSteps() == null) {
 			recipe.setSteps(new ArrayList<>());

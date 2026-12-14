@@ -22,7 +22,8 @@ import org.springframework.stereotype.Component;
  * Спецификации для фильтрации списка книг.
  * <p>
  * Учитывает видимость книг для текущего пользователя, поиск по названию и описанию,
- * фильтр по автору и тегу. Для администратора фильтр видимости не применяется.
+ * фильтр по автору, тегу, избранному и со-авторству. Для администратора фильтр
+ * видимости не применяется.
  */
 @Component
 public class BookSpecification {
@@ -38,7 +39,8 @@ public class BookSpecification {
 			.and(withQuery(params.getQ()))
 		 .and(withAuthorId(params.getAuthorId()))
 		 .and(withTagId(params.getTagId()))
-		 .and(withFavorite(params.isFavorite(), currentUser));
+		 .and(withFavorite(params.isFavorite(), currentUser))
+		 .and(withCollaborator(params.isCollaborator(), currentUser));
 	}
 
 	/**
@@ -114,6 +116,32 @@ public class BookSpecification {
 					 cb.equal(favoriteRoot.get("user").get("id"), currentUser.getId())
 			 );
 			return cb.exists(favoriteSubquery);
+		};
+	}
+
+	/**
+	 * Ограничивает выборку книгами, где текущий пользователь — со-автор.
+	 * <p>
+	 * Чужие публичные книги не попадают, даже если доступны для чтения.
+	 * Гость не может быть со-автором, поэтому получает пустую выборку.
+	 */
+	private Specification<Book> withCollaborator(boolean collaborator, User currentUser) {
+		return (root, query, cb) -> {
+			if (!collaborator) {
+				return cb.conjunction();
+			}
+			if (currentUser == null) {
+				return cb.disjunction();
+			}
+			Subquery<Long> collaboratorSubquery = query.subquery(Long.class);
+			Root<BookCollaborator> collaboratorRoot = collaboratorSubquery.from(BookCollaborator.class);
+			collaboratorSubquery
+				.select(collaboratorRoot.get("id"))
+			 .where(
+					 cb.equal(collaboratorRoot.get("book"), root),
+					 cb.equal(collaboratorRoot.get("user").get("id"), currentUser.getId())
+			 );
+			return cb.exists(collaboratorSubquery);
 		};
 	}
 

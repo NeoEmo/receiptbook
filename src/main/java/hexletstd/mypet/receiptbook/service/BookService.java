@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -52,6 +53,7 @@ public class BookService {
 	private final BookAccess bookAccess;
 	private final FavoriteService favoriteService;
 	private final FileStorageService fileStorageService;
+	private final FontCatalog fontCatalog;
 
 	public BookService(
 			BookRepository bookRepository,
@@ -62,7 +64,8 @@ public class BookService {
 			BookSpecification bookSpecification,
 			BookAccess bookAccess,
 			FavoriteService favoriteService,
-			FileStorageService fileStorageService
+			FileStorageService fileStorageService,
+			FontCatalog fontCatalog
 	) {
 		this.bookRepository = bookRepository;
 		this.recipeRepository = recipeRepository;
@@ -73,6 +76,7 @@ public class BookService {
 		this.bookAccess = bookAccess;
 		this.favoriteService = favoriteService;
 		this.fileStorageService = fileStorageService;
+		this.fontCatalog = fontCatalog;
 	}
 
 	public PageDTO<BookDTO> findAll(BookParamsDTO params, User currentUser) {
@@ -102,7 +106,13 @@ public class BookService {
 		List<BookDTO> items = books.stream().map(book -> {
 			BookDTO dto = bookMapper.toDTO(book, recipeCounts.getOrDefault(book.getId(), 0L));
 			dto.setFavorite(favoriteIds.contains(book.getId()));
-			applyPermissions(dto, book, currentUser, permissions.getOrDefault(book.getId(), Set.of()));
+			applyPermissions(
+					dto,
+					book,
+					currentUser,
+					permissions.getOrDefault(book.getId(), Set.of()),
+					permissions.containsKey(book.getId())
+			);
 			return dto;
 		}).toList();
 		applyAuditNames(items);
@@ -123,6 +133,7 @@ public class BookService {
 	@Transactional
 	public BookDTO create(BookCreateDTO dto, User currentUser) {
 		validateCreate(dto);
+		dto.setFontFamily(fontCatalog.resolve(dto.getFontFamily()));
 		User author = bookAccess.requireUser(currentUser);
 
 		Book book = bookMapper.toEntity(dto);
@@ -143,8 +154,12 @@ public class BookService {
 		Book book = findEntity(id);
 		bookAccess.checkWrite(book, currentUser);
 		validatePatch(dto);
+		String fontFamily = resolveFontFamily(dto.getFontFamily());
 
 		bookMapper.update(dto, book);
+		if (fontFamily != null) {
+			book.setFontFamily(fontFamily);
+		}
 		book.setUpdatedById(currentUser.getId());
 		if (dto.getTagIds() != null && dto.getTagIds().isPresent()) {
 			validateTags(book, dto.getTagIds().get());
@@ -327,11 +342,22 @@ public class BookService {
 	}
 
 	private void applyPermissions(BookDTO dto, Book book, User currentUser, Set<BookPermission> permissions) {
+		applyPermissions(dto, book, currentUser, permissions, bookAccess.isCollaborator(book, currentUser));
+	}
+
+	private void applyPermissions(
+			BookDTO dto,
+			Book book,
+			User currentUser,
+			Set<BookPermission> permissions,
+			boolean collaborator
+	) {
 		boolean owner = bookAccess.isOwner(book, currentUser);
 		boolean admin = bookAccess.isAdmin(currentUser);
 		dto.setCanEdit(owner || admin || permissions.contains(BookPermission.WRITE));
 		dto.setCanDelete(owner || admin || permissions.contains(BookPermission.DELETE));
 		dto.setCanManageCollaborators(owner || admin);
+		dto.setCollaborator(collaborator);
 	}
 
 	private void applyAuditNames(List<BookDTO> items) {
@@ -365,6 +391,10 @@ public class BookService {
 		if (dto.getTitle() == null || dto.getTitle().isBlank()) {
 			throw new BadRequestException("Book title must not be blank");
 		}
+	}
+
+	private String resolveFontFamily(JsonNullable<String> fontFamily) {
+		return fontFamily != null && fontFamily.isPresent() ? fontCatalog.resolve(fontFamily.get()) : null;
 	}
 
 	private void validatePatch(BookPatchDTO dto) {

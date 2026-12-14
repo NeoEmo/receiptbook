@@ -50,6 +50,7 @@ public class RecipeService {
 	private final BookAccess bookAccess;
 	private final FavoriteService favoriteService;
 	private final FileStorageService fileStorageService;
+	private final FontCatalog fontCatalog;
 
 	public RecipeService(
 			RecipeRepository recipeRepository,
@@ -60,7 +61,8 @@ public class RecipeService {
 			RecipeSpecification recipeSpecification,
 			BookAccess bookAccess,
 			FavoriteService favoriteService,
-			FileStorageService fileStorageService
+			FileStorageService fileStorageService,
+			FontCatalog fontCatalog
 	) {
 		this.recipeRepository = recipeRepository;
 		this.bookRepository = bookRepository;
@@ -71,6 +73,7 @@ public class RecipeService {
 		this.bookAccess = bookAccess;
 		this.favoriteService = favoriteService;
 		this.fileStorageService = fileStorageService;
+		this.fontCatalog = fontCatalog;
 	}
 
 	public PageDTO<RecipeDTO> findAll(RecipeParamsDTO params, User currentUser) {
@@ -117,6 +120,7 @@ public class RecipeService {
 	@Transactional
 	public RecipeDTO create(RecipeCreateDTO dto, User currentUser) {
 		validateCreate(dto);
+		dto.setFontFamily(fontCatalog.resolve(dto.getFontFamily()));
 		User author = bookAccess.requireUser(currentUser);
 		Book book = findBook(dto.getBookId());
 		bookAccess.checkWrite(book, currentUser);
@@ -144,7 +148,13 @@ public class RecipeService {
 		bookAccess.checkWrite(recipe.getBook(), currentUser);
 
 		validatePatch(dto);
+		String resolvedFontFamily = dto.getFontFamily() != null && dto.getFontFamily().isPresent()
+				? fontCatalog.resolve(dto.getFontFamily().get())
+				: null;
 		recipeMapper.update(dto, recipe);
+		if (resolvedFontFamily != null) {
+			recipe.setFontFamily(resolvedFontFamily);
+		}
 		recipe.setUpdatedById(currentUser.getId());
 
 		if (dto.getCategoryId() != null && dto.getCategoryId().isPresent()) {

@@ -1,7 +1,6 @@
 package hexletstd.mypet.receiptbook.dto.book;
 
 import hexletstd.mypet.receiptbook.model.enums.BookVisibility;
-import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import jakarta.validation.constraints.NotBlank;
 import java.util.Set;
 import lombok.Getter;
@@ -13,6 +12,6 @@ public class BookCreateDTO {
 	@NotBlank private String title;
 	private String description;
 	private BookVisibility visibility;
-	private FontFamily fontFamily;
+	private String fontFamily;
 	private Set<Long> tagIds;
 }

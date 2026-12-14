@@ -180,10 +180,10 @@ class Stage65IntegrationTest {
 		 	.post("/api/books")
 		  .header("Authorization", "Bearer " + token)
 		  .contentType(MediaType.APPLICATION_JSON)
-		  .content("{\"title\":\"Книга со шрифтом\",\"fontFamily\":\"SERIF\"}")
+		  .content("{\"title\":\"Книга со шрифтом\",\"fontFamily\":\"LITERATA\"}")
 		 )
 		 .andExpect(MockMvcResultMatchers.status().isCreated())
-		 .andExpect(MockMvcResultMatchers.jsonPath("$.fontFamily").value("SERIF"))
+		 .andExpect(MockMvcResultMatchers.jsonPath("$.fontFamily").value("LITERATA"))
 		 .andReturn();
 		long bookId = read(createdBook).get("id").asLong();
 
@@ -192,10 +192,10 @@ class Stage65IntegrationTest {
 		 	.patch("/api/books/{id}", bookId)
 		  .header("Authorization", "Bearer " + token)
 		  .contentType(MediaType.APPLICATION_JSON)
-		  .content("{\"fontFamily\":\"MONO\"}")
+		  .content("{\"fontFamily\":\"JETBRAINS_MONO\"}")
 		 )
 		 .andExpect(MockMvcResultMatchers.status().isOk())
-		 .andExpect(MockMvcResultMatchers.jsonPath("$.fontFamily").value("MONO"));
+		 .andExpect(MockMvcResultMatchers.jsonPath("$.fontFamily").value("JETBRAINS_MONO"));
 
 		MvcResult createdRecipe = mockMvc
 			.perform(MockMvcRequestBuilders
@@ -203,11 +203,11 @@ class Stage65IntegrationTest {
 		  .header("Authorization", "Bearer " + token)
 		  .contentType(MediaType.APPLICATION_JSON)
 		  .content(
-				  "{\"title\":\"Рецепт со шрифтом\",\"time\":10,\"bookId\":" + bookId + ",\"fontFamily\":\"SERIF\"}"
+				  "{\"title\":\"Рецепт со шрифтом\",\"time\":10,\"bookId\":" + bookId + ",\"fontFamily\":\"LITERATA\"}"
 		  )
 		 )
 		 .andExpect(MockMvcResultMatchers.status().isCreated())
-		 .andExpect(MockMvcResultMatchers.jsonPath("$.fontFamily").value("SERIF"))
+		 .andExpect(MockMvcResultMatchers.jsonPath("$.fontFamily").value("LITERATA"))
 		 .andReturn();
 		long recipeId = read(createdRecipe).get("id").asLong();
 

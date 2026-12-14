@@ -13,4 +13,5 @@ public class BookParamsDTO {
 	private Long authorId;
 	private Long tagId;
 	private boolean favorite;
+	private boolean collaborator;
 }

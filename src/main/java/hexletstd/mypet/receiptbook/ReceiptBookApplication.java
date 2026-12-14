@@ -3,6 +3,7 @@ package hexletstd.mypet.receiptbook;
 import hexletstd.mypet.receiptbook.config.AppMailProperties;
 import hexletstd.mypet.receiptbook.config.AuthProperties;
 import hexletstd.mypet.receiptbook.config.DraftProperties;
+import hexletstd.mypet.receiptbook.config.FontProperties;
 import hexletstd.mypet.receiptbook.config.RateLimitProperties;
 import hexletstd.mypet.receiptbook.config.StorageProperties;
 import org.springframework.boot.SpringApplication;
@@ -25,6 +26,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 		AuthProperties.class,
 		StorageProperties.class,
 		DraftProperties.class,
+		FontProperties.class,
 		RateLimitProperties.class,
 		AppMailProperties.class,
 })

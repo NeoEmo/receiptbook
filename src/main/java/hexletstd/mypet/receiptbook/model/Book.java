@@ -1,7 +1,6 @@
 package hexletstd.mypet.receiptbook.model;
 
 import hexletstd.mypet.receiptbook.model.enums.BookVisibility;
-import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -64,9 +63,8 @@ public class Book extends SuperObject {
 	/**
 	 * Шрифт оформления книги.
 	 */
-	@Enumerated(EnumType.STRING)
-	@Column(name = "font_family", nullable = false, length = 16)
-	private FontFamily fontFamily = FontFamily.DEFAULT;
+	@Column(name = "font_family", nullable = false, length = 32)
+	private String fontFamily = FontFamilies.DEFAULT;
 	/**
 	 * URL иконки книги. Зарезервировано для будущей функциональности и пока не используется в DTO.
 	 */

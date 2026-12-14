@@ -2,7 +2,6 @@ package hexletstd.mypet.receiptbook.dto.recipe;
 
 import hexletstd.mypet.receiptbook.model.enums.Cuisine;
 import hexletstd.mypet.receiptbook.model.enums.Difficulty;
-import hexletstd.mypet.receiptbook.model.enums.FontFamily;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -21,7 +20,7 @@ public class RecipeCreateDTO {
 	private Long categoryId;
 	private Difficulty difficulty;
 	private Cuisine cuisine;
-	private FontFamily fontFamily;
+	private String fontFamily;
 	@Min(1) private Integer portions;
 	@PositiveOrZero private Integer calories;
 	@NotNull @Min(1) private Integer time;

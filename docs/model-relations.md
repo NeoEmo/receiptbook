@@ -87,7 +87,7 @@ RecipeDraft 1 ─── 0..* RecipeDraftScreenshot
 - `forkedFrom`, `forkedFromTitle`, `forkedAt` — атрибуция форка; FK с `ON DELETE SET NULL`.
 - `createdById`, `updatedById` — аудит авторства.
 - `rating`, `reviewCount` — агрегаты отзывов, пересчитываются сервисом.
-- `fontFamily` — `DEFAULT` / `SERIF` / `MONO`.
+- `fontFamily` — идентификатор каталога шрифтов, по умолчанию `DEFAULT`; см. `FontCatalog`.
 - Со-авторы — `BookCollaborator` с набором `BookPermission`.
 
 #### `Recipe`
@@ -104,7 +104,7 @@ RecipeDraft 1 ─── 0..* RecipeDraftScreenshot
 - `steps` и `recipeIngredients` — каскадное сохранение и `orphanRemoval`.
 - `@Version` — оптимистичная блокировка.
 - `rating` — средний рейтинг `0..5`; `reviewCount` — число отзывов.
-- `fontFamily` — `DEFAULT` / `SERIF` / `MONO`.
+- `fontFamily` — идентификатор каталога шрифтов, по умолчанию `DEFAULT`; см. `FontCatalog`.
 - `iconUrl` — публичный URL иконки (`/api/files/...`) или `null`.
 - `createdById`, `updatedById` — аудит авторства.
 
@@ -241,6 +241,10 @@ RecipeDraft 1 ─── 0..* RecipeDraftScreenshot
 - `MailDeliveryService` — основной SMTP + дублирование в Mailpit.
 - `ExportImportService` — личный JSON-экспорт/импорт книг, рецептов и избранного.
 - `FileStorageService` — локальное хранение иконок и скриншотов, валидация изображений.
+- `FontCatalog` — единственное место проверки `fontFamily`: каталог из `app.fonts.allowed`,
+  нормализация регистра, `DEFAULT` на неизвестное значение при импорте.
+- `FontFamily` — не enum, а строковые константы в `model/FontFamilies`; каталог расширяется
+  конфигурацией без правки мапперов.
 - `RecipeDraftService` — временные рецепты, скриншоты, срок жизни, уведомления и очистка.
 - `RateLimitService` — in-memory лимиты для auth-эндпоинтов.
 - `BookService` — CRUD, пагинация, фильтры, видимость, пакетный `recipeCount`, форки, иконки.
@@ -274,6 +278,8 @@ RecipeDraft 1 ─── 0..* RecipeDraftScreenshot
   - управление со-авторами — только владелец/админ.
 - `BookSpecification`/`RecipeSpecification` включают приватные книги, где пользователь со-автор;
   поиск по нескольким словам работает через `AND`; фильтр `favorite` использует подзапрос.
+- `GET /api/books?collaborator=true` оставляет только книги, где пользователь со-автор;
+  `BookDTO.collaborator` отдаёт тот же признак, но владельцу и админу всегда `false`.
 - `BookDTO`/`RecipeDTO` содержат `canEdit`/`canDelete`; `BookDTO` — `canManageCollaborators`.
 - Админ-маршруты `/api/admin/**` проверяют роль по актуальной записи пользователя.
 - Блокировка: `UserDetails.isEnabled()` и `CurrentUser` не пропускают заблокированного.
@@ -312,6 +318,7 @@ RecipeDraft 1 ─── 0..* RecipeDraftScreenshot
 - Flyway подключён: отдельные наборы миграций для H2 и PostgreSQL, `ddl-auto: validate`.
 - PostgreSQL-миграции проверяются Testcontainers (`postgres:17-alpine`).
 - Почта: local — Mailpit (`localhost:1025`), web — SMTP из env; подтверждение email выключено по умолчанию.
+- Шрифты: `APP_FONTS_ALLOWED` (по умолчанию весь каталог), `GET /api/config/public` → `fontFamilies`.
 - Черновики: `APP_DRAFTS_TTL_DAYS` (31), `APP_DRAFTS_MAX_SCREENSHOTS` (10), `APP_DRAFTS_MAX_DRAFTS` (20),
   `APP_DRAFTS_MAX_FILE_BYTES` (7 МБ), `APP_DRAFTS_MAX_FILE_DIMENSION` (8192), `APP_DRAFTS_MAX_TOTAL_BYTES` (100 МБ),
   `APP_DRAFTS_CLEANUP_CRON` (`0 30 3 * * *`), `APP_DRAFTS_NOTIFY_CRON` (`0 0 9 * * *`).
@@ -325,11 +332,13 @@ RecipeDraft 1 ─── 0..* RecipeDraftScreenshot
 - `OptimisticLockingTest` — конфликт `@Version`.
 - `PostgresMigrationTest` — PostgreSQL-миграции и `validate` через Testcontainers.
 - `Stage3IntegrationTest` — со-авторы, права, предложения, конфликты и форки.
+- `BookCollaboratorFilterIntegrationTest` — фильтр `collaborator=true` и признак `collaborator` в DTO.
 - `AdminIntegrationTest` — админка, роли, блокировки, категории, logout-all, сброс пароля и аудит.
 - `EmailVerificationIntegrationTest` — подтверждение email с мок-отправкой письма.
 - `Stage5IntegrationTest` — отзывы, избранное, комментарии, уведомления и multi-word поиск.
 - `Stage6IntegrationTest` — иконки и личный экспорт/импорт.
-- `Stage65IntegrationTest` — SPA-fallback, payload, отзывы, ингредиенты, уведомления, шрифты.
+- Stage65IntegrationTest — SPA-fallback, payload, отзывы, ингредиенты, уведомления, шрифты.
+- `FontCatalogIntegrationTest` — whitelist шрифтов, `400` на неизвестный id, импорт и публичный конфиг.
 - `Stage7IntegrationTest` — черновики со скриншотами: загрузка, порядок, удаление, срок жизни, уведомления, очистка.
 - `RecipeDraftLimitsIntegrationTest` — лимиты скриншотов и черновиков.
 - `TagPrivacyIntegrationTest` — видимость тегов.

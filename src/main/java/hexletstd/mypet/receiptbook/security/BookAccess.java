@@ -54,6 +54,26 @@ public class BookAccess {
 		 .orElseGet(Set::of);
 	}
 
+	/**
+	 * Проверяет, является ли пользователь со-автором книги.
+	 * <p>
+	 * Владелец и админ со-авторами не считаются: метод отвечает на вопрос
+	 * «есть ли запись со-автора», а не «есть ли доступ».
+	 *
+	 * @param book книга
+	 * @param user пользователь или {@code null} для гостя
+	 * @return {@code true}, если пользователь в списке со-авторов книги
+	 */
+	public boolean isCollaborator(Book book, User user) {
+		if (user == null || user.getId() == null || book == null || book.getId() == null) {
+			return false;
+		}
+		if (isAdmin(user) || isOwner(book, user)) {
+			return false;
+		}
+		return collaboratorRepository.findByBookIdAndUserId(book.getId(), user.getId()).isPresent();
+	}
+
 	public static Set<BookPermission> normalize(Collection<BookPermission> permissions) {
 		EnumSet<BookPermission> normalized = EnumSet.noneOf(BookPermission.class);
 		if (permissions != null) {
