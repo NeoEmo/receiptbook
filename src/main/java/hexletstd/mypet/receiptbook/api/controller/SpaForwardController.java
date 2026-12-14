@@ -24,6 +24,7 @@ public class SpaForwardController {
 			"/notifications",
 			"/settings",
 			"/proposals/**",
+			"/recipe-drafts/**",
 			"/admin/**",
 	})
 	public String forwardToIndex() {

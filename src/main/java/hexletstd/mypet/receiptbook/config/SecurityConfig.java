@@ -67,6 +67,7 @@ public class SecurityConfig {
 				  "/notifications",
 				  "/settings",
 				  "/proposals/**",
+				  "/recipe-drafts/**",
 				  "/admin/**"
 		  )
 		  .permitAll()
@@ -89,6 +90,7 @@ public class SecurityConfig {
 				  "/notifications",
 				  "/settings",
 				  "/proposals/**",
+				  "/recipe-drafts/**",
 				  "/admin/**"
 		  )
 		  .permitAll()

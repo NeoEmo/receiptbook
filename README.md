@@ -375,6 +375,47 @@ Rate limiting включён по умолчанию и работает в па
 - Файлы хранятся в `APP_STORAGE_DIR` (по умолчанию `~/.receiptbook/uploads`).
 - Замена и удаление иконки удаляют старый файл.
 
+## Временные рецепты (черновики)
+
+Личная корзина скриншотов рецепта. ИИ на этом этапе не используется: бэкенд только хранит
+изображения, считает срок жизни и напоминает о скором удалении. Разбор скриншотов — Stage 8.
+
+```bash
+POST   /api/recipe-drafts
+GET    /api/recipe-drafts?page=&size=
+GET    /api/recipe-drafts/{id}
+POST   /api/recipe-drafts/{id}/screenshots      # multipart, поле file
+DELETE /api/recipe-drafts/{id}/screenshots/{screenshotId}
+DELETE /api/recipe-drafts/{id}
+```
+
+- Черновик принадлежит одному пользователю и не входит в книгу: чужой `id` даёт `404`.
+- Скриншоты хранятся в порядке загрузки (`sortOrder` от 1) и отдаются по публичному
+  `/api/files/{uuid}`, как иконки.
+- `expiresAt` в DTO — момент удаления (`createdAt + ttl-days`); счётчик дней считает фронтенд.
+- Просроченные черновики удаляет планировщик вместе с файлами; за 7 дней до удаления
+  приходит ежедневное уведомление `DRAFT_EXPIRING` (`targetType = RECIPE_DRAFT`).
+- Уведомление не дублируется, пока предыдущее не прочитано.
+- Лимиты: 7 МБ и 8192 px на скриншот, 10 скриншотов в черновике, 20 черновиков
+  и 100 МБ суммарно на пользователя.
+
+Настройки (все с дефолтами, менять не обязательно):
+
+| Переменная | По умолчанию | Смысл |
+|---|---|---|
+| `APP_DRAFTS_TTL_DAYS` | `31` | срок жизни черновика |
+| `APP_DRAFTS_NOTIFY_DAYS_BEFORE` | `7` | за сколько дней начинать напоминать |
+| `APP_DRAFTS_MAX_SCREENSHOTS` | `10` | скриншотов в одном черновике |
+| `APP_DRAFTS_MAX_DRAFTS` | `20` | активных черновиков на пользователя |
+| `APP_DRAFTS_MAX_FILE_BYTES` | `7340032` | размер одного скриншота |
+| `APP_DRAFTS_MAX_FILE_DIMENSION` | `8192` | сторона скриншота в пикселях |
+| `APP_DRAFTS_MAX_TOTAL_BYTES` | `104857600` | суммарный объём скриншотов пользователя |
+| `APP_DRAFTS_CLEANUP_CRON` | `0 30 3 * * *` | удаление просроченных |
+| `APP_DRAFTS_NOTIFY_CRON` | `0 0 9 * * *` | напоминания |
+
+Иконки и скриншоты используют разные лимиты: иконки остаются на 5 МБ и 4096 px.
+Загрузка файла больше транспортного лимита Spring (7 МБ) возвращает `400`, а не `500`.
+
 ## Личный экспорт и импорт
 
 ```bash
@@ -543,6 +584,12 @@ cd dist
 | GET | `/api/notifications/unread-count` | авторизованный |
 | POST | `/api/notifications/{id}/read` | авторизованный |
 | POST | `/api/notifications/read-all` | авторизованный |
+| POST | `/api/recipe-drafts` | авторизованный |
+| GET | `/api/recipe-drafts?page=&size=` | авторизованный, только свои |
+| GET | `/api/recipe-drafts/{id}` | владелец черновика |
+| POST | `/api/recipe-drafts/{id}/screenshots` | владелец черновика |
+| DELETE | `/api/recipe-drafts/{id}/screenshots/{screenshotId}` | владелец черновика |
+| DELETE | `/api/recipe-drafts/{id}` | владелец черновика |
 | GET | `/api/files/{filename}` | все |
 
 Списки возвращаются в `PageDTO`: `items`, `page`, `size`, `total`, `totalPages`.
@@ -589,7 +636,8 @@ cd dist
 
 Прямые заходы и F5 работают для:
 
-`/verify-email`, `/favorites`, `/notifications`, `/settings`, `/proposals/**`, `/admin/**`.
+`/verify-email`, `/favorites`, `/notifications`, `/settings`, `/proposals/**`,
+`/recipe-drafts/**`, `/admin/**`.
 
 ## Swagger
 
@@ -654,11 +702,15 @@ APP_ADMIN_PASSWORD=<strong-password>
 .\gradlew.bat test --tests "hexletstd.mypet.receiptbook.api.Stage65IntegrationTest" `
   --tests "hexletstd.mypet.receiptbook.api.TagPrivacyIntegrationTest" `
   --tests "hexletstd.mypet.receiptbook.service.MailDeliveryServiceTest"
+
+# Stage 7: черновики со скриншотами, срок жизни, уведомления, лимиты
+.\gradlew.bat test --tests "hexletstd.mypet.receiptbook.api.Stage7IntegrationTest" `
+  --tests "hexletstd.mypet.receiptbook.api.RecipeDraftLimitsIntegrationTest"
 ```
 
 ## Roadmap
 
-- Stage 7: ИИ-импорт рецептов по скриншоту (черновик с подтверждением пользователем);
+- Stage 8: ИИ-разбор скриншотов временного рецепта (черновик с подтверждением пользователем);
 - rate limiting на Redis при нескольких инстансах;
 - multi-key JWT rotation;
 - полнотекстовый поиск.

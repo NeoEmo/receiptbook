@@ -37,13 +37,25 @@ public class FileStorageService {
 	}
 
 	/**
-	 * Сохраняет изображение и возвращает публичный URL.
+	 * Сохраняет изображение с общими лимитами и возвращает публичный URL.
 	 *
 	 * @param file изображение
 	 * @return URL файла
 	 */
 	public String storeImage(MultipartFile file) {
-		ImageType type = validateAndDetect(file);
+		return storeImage(file, properties.getMaxSizeBytes(), properties.getMaxDimension()).url();
+	}
+
+	/**
+	 * Сохраняет изображение с явными лимитами размера и сторон.
+	 *
+	 * @param file изображение
+	 * @param maxBytes максимальный размер файла в байтах
+	 * @param maxDimension максимальная сторона изображения в пикселях
+	 * @return URL файла и его размер
+	 */
+	public StoredImage storeImage(MultipartFile file, long maxBytes, int maxDimension) {
+		ImageType type = validateAndDetect(file, maxBytes, maxDimension);
 		String filename = UUID.randomUUID() + "." + type.extension();
 		Path target = root.resolve(filename).normalize();
 		if (!target.startsWith(root)) {
@@ -54,7 +66,7 @@ public class FileStorageService {
 		} catch (IOException e) {
 			throw new IllegalStateException("Failed to store image", e);
 		}
-		return "/api/files/" + filename;
+		return new StoredImage("/api/files/" + filename, file.getSize());
 	}
 
 	/**
@@ -124,11 +136,11 @@ public class FileStorageService {
 		}
 	}
 
-	private ImageType validateAndDetect(MultipartFile file) {
+	private ImageType validateAndDetect(MultipartFile file, long maxBytes, int maxDimension) {
 		if (file == null || file.isEmpty()) {
 			throw new BadRequestException("Image file is required");
 		}
-		if (file.getSize() > properties.getMaxSizeBytes()) {
+		if (file.getSize() > maxBytes) {
 			throw new BadRequestException("Image is too large");
 		}
 		byte[] bytes;
@@ -138,11 +150,11 @@ public class FileStorageService {
 			throw new BadRequestException("Failed to read image");
 		}
 		ImageType type = detectType(bytes);
-		validateDimensions(bytes, type);
+		validateDimensions(bytes, type, maxDimension);
 		return type;
 	}
 
-	private void validateDimensions(byte[] bytes, ImageType type) {
+	private void validateDimensions(byte[] bytes, ImageType type, int maxDimension) {
 		if (type == ImageType.WEBP) {
 			return;
 		}
@@ -151,8 +163,7 @@ public class FileStorageService {
 			if (image == null) {
 				throw new BadRequestException("Unsupported image format");
 			}
-			if (image.getWidth() > properties.getMaxDimension()
-					|| image.getHeight() > properties.getMaxDimension()) {
+			if (image.getWidth() > maxDimension || image.getHeight() > maxDimension) {
 				throw new BadRequestException("Image dimensions are too large");
 			}
 		} catch (IOException e) {

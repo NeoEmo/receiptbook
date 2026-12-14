@@ -1,6 +1,8 @@
 package hexletstd.mypet.receiptbook.repository;
 
 import hexletstd.mypet.receiptbook.model.Notification;
+import hexletstd.mypet.receiptbook.model.enums.NotificationTargetType;
+import hexletstd.mypet.receiptbook.model.enums.NotificationType;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -18,6 +20,22 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 	long countByUserIdAndReadAtIsNull(Long userId);
 
 	Optional<Notification> findByIdAndUserId(Long id, Long userId);
+
+	/**
+	 * Проверяет, есть ли у пользователя непрочитанное уведомление указанного типа по объекту.
+	 *
+	 * @param userId идентификатор пользователя
+	 * @param type тип уведомления
+	 * @param targetType тип объекта
+	 * @param targetId идентификатор объекта
+	 * @return {@code true}, если непрочитанное уведомление уже есть
+	 */
+	boolean existsByUserIdAndTypeAndTargetTypeAndTargetIdAndReadAtIsNull(
+			Long userId,
+			NotificationType type,
+			NotificationTargetType targetType,
+			Long targetId
+	);
 
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query(

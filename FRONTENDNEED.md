@@ -360,11 +360,12 @@
 - `POST /api/notifications/{id}/read` → `NotificationDTO` с `readAt`.
 - `POST /api/notifications/read-all` → `204`.
 - `NotificationDTO`: `id`, `type`, `payload`, `createdAt`, `readAt`;
-  `targetType` (`BOOK`/`RECIPE`/`PROPOSAL`/`COMMENT`) и `targetId` для перехода.
+  `targetType` (`BOOK`/`RECIPE`/`PROPOSAL`/`COMMENT`/`RECIPE_DRAFT`) и `targetId` для перехода.
 - `PROPOSAL_CREATED` / `PROPOSAL_ACCEPTED` / `PROPOSAL_REJECTED` → `PROPOSAL` + id.
 - `COLLABORATOR_ADDED` → `BOOK` + id.
+- `DRAFT_EXPIRING` → `RECIPE_DRAFT` + id черновика.
 - `type`: `PROPOSAL_CREATED`, `PROPOSAL_ACCEPTED`, `PROPOSAL_REJECTED`,
-  `COLLABORATOR_ADDED`.
+  `COLLABORATOR_ADDED`, `DRAFT_EXPIRING`.
 - `payload` — готовый текст для показа.
 
 ### Поиск
@@ -443,6 +444,7 @@
 - `/notifications`
 - `/settings`
 - `/proposals/**`
+- `/recipe-drafts/**`
 - `/admin/**`
 
 ### Теги
@@ -456,3 +458,68 @@
 - `fontFamily` в `BookDTO`/`RecipeDTO`, create и patch DTO.
 - Значения: `DEFAULT`, `SERIF`, `MONO`.
 - В PATCH можно сбросить в `DEFAULT`.
+
+### Временные рецепты (черновики со скриншотами)
+
+Черновик — личная корзина скриншотов рецепта. Разбор скриншотов появится отдельным этапом;
+сейчас бэкенд только хранит изображения, срок жизни и уведомления.
+
+- Авторизация обязательна для всех маршрутов. Черновик виден только владельцу:
+  чужой `id` даёт `404`, а не `403`.
+- Черновик не привязан к книге. Книга выбирается при сохранении обычного рецепта.
+
+Эндпоинты:
+
+- `POST /api/recipe-drafts` → `201`, `RecipeDraftDTO` (пустой черновик).
+- `GET /api/recipe-drafts?page=&size=` → `PageDTO<RecipeDraftDTO>`, новые первыми.
+- `GET /api/recipe-drafts/{id}` → `RecipeDraftDTO`.
+- `POST /api/recipe-drafts/{id}/screenshots`, `multipart/form-data`, поле `file` → `RecipeDraftDTO`.
+- `DELETE /api/recipe-drafts/{id}/screenshots/{screenshotId}` → `RecipeDraftDTO`.
+- `DELETE /api/recipe-drafts/{id}` → `204`.
+
+`RecipeDraftDTO`:
+
+```json
+{
+  "id": 12,
+  "createdAt": "2026-12-14T11:02:00",
+  "expiresAt": "2027-01-14T11:02:00",
+  "screenshots": [
+    { "id": 41, "url": "/api/files/9f1c....png", "sortOrder": 1, "sizeBytes": 112205 }
+  ]
+}
+```
+
+- `sortOrder` начинается с 1, задаёт порядок страниц. Поле называется `sortOrder`,
+  а не `position`: `position` — зарезервированное слово в PostgreSQL.
+- `expiresAt = createdAt + срок жизни` (31 день). Сервер отдаёт абсолютное время,
+  счётчик считает фронт: `Math.ceil((new Date(expiresAt) - Date.now()) / 86400000)`.
+- `url` открывается без Bearer: `/api/files/{uuid}` — публичный путь, как у иконок.
+  Подходит для `<img src>` напрямую.
+
+Лимиты и ошибки:
+
+- один скриншот — PNG/JPEG/WebP до 7 МБ и 8192 px по стороне → `400`;
+- больше 10 скриншотов в черновике → `400`, текст в `message`;
+- больше 20 активных черновиков → `400`;
+- 100 МБ суммарно по всем черновикам пользователя → `400`;
+- файл больше транспортного лимита (7 МБ) → `400`, а не `500`;
+- удаление несуществующего скриншота или черновика → `404`.
+
+Жизненный цикл:
+
+- черновик живёт 31 день, потом бэкенд удаляет его вместе с файлами;
+- за 7 дней до удаления начинает приходить уведомление `DRAFT_EXPIRING`
+  с `targetType = RECIPE_DRAFT` и `targetId` черновика;
+- уведомление приходит раз в день, но не больше одного непрочитанного на черновик:
+  прочитал — придёт снова на следующий день, не прочитал — не дублируется;
+- `payload` — готовый текст вида «Черновик с 3 скриншотами от 14 декабря удалится через 5 дней».
+
+Рекомендуемый UI:
+
+- в форме рецепта — блок «Скриншоты», загрузка нескольких файлов подряд
+  (по одному запросу на файл);
+- список черновиков — карточки с превью первого скриншота, числом страниц
+  и остатком дней из `expiresAt`;
+- переход из уведомления — на `/recipe-drafts/{id}`: SPA-fallback для `/recipe-drafts/**`
+  уже отдаёт `index.html`.

@@ -8,4 +8,5 @@ public enum NotificationTargetType {
 	RECIPE,
 	PROPOSAL,
 	COMMENT,
+	RECIPE_DRAFT,
 }

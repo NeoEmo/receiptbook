@@ -49,6 +49,16 @@ app:
     upload-dir: ${APP_STORAGE_DIR:${user.home}/.receiptbook/uploads}
     max-size-bytes: 5242880
     max-dimension: 4096
+  drafts:
+    ttl-days: ${APP_DRAFTS_TTL_DAYS:31}
+    notify-days-before: ${APP_DRAFTS_NOTIFY_DAYS_BEFORE:7}
+    max-screenshots: ${APP_DRAFTS_MAX_SCREENSHOTS:10}
+    max-drafts: ${APP_DRAFTS_MAX_DRAFTS:20}
+    max-file-bytes: ${APP_DRAFTS_MAX_FILE_BYTES:7340032}
+    max-file-dimension: ${APP_DRAFTS_MAX_FILE_DIMENSION:8192}
+    max-total-bytes: ${APP_DRAFTS_MAX_TOTAL_BYTES:104857600}
+    cleanup-cron: "${APP_DRAFTS_CLEANUP_CRON:0 30 3 * * *}"
+    notify-cron: "${APP_DRAFTS_NOTIFY_CRON:0 0 9 * * *}"
   rate-limit:
     enabled: ${APP_RATE_LIMIT_ENABLED:true}
     trust-forwarded-headers: ${APP_RATE_LIMIT_TRUST_FORWARDED_HEADERS:false}

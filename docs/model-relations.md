@@ -49,6 +49,8 @@ User 1 ─── 0..* RecipeFavorite * ─── 1 Recipe
 Proposal 1 ─── 0..* ProposalComment * ─── 1 User (author)
 ProposalComment 1 ─── 0..* ProposalComment (reply_to, self-reference)
 User 1 ─── 0..* Notification
+User 1 ─── 0..* RecipeDraft            (author)
+RecipeDraft 1 ─── 0..* RecipeDraftScreenshot
 ```
 
 ### Сущности
@@ -184,10 +186,24 @@ User 1 ─── 0..* Notification
 #### `Notification`
 
 - In-app уведомление: `user`, `type`, `payload`, `createdAt`, `readAt`.
-- `type`: `PROPOSAL_CREATED`, `PROPOSAL_ACCEPTED`, `PROPOSAL_REJECTED`, `COLLABORATOR_ADDED`.
+- `type`: `PROPOSAL_CREATED`, `PROPOSAL_ACCEPTED`, `PROPOSAL_REJECTED`, `COLLABORATOR_ADDED`, `DRAFT_EXPIRING`.
 - `payload` — готовый текст для показа.
-- `targetType` / `targetId` — объект для deep-link (`BOOK`, `RECIPE`, `PROPOSAL`, `COMMENT`).
+- `targetType` / `targetId` — объект для deep-link (`BOOK`, `RECIPE`, `PROPOSAL`, `COMMENT`, `RECIPE_DRAFT`).
 - `readAt = null` означает непрочитанное.
+
+#### `RecipeDraft`
+
+- Временный рецепт: `author`, `createdAt`, `updatedAt`, `screenshots`.
+- Не входит в книгу и не виден другим пользователям: чужая попытка чтения даёт `404`.
+- Срок жизни считается от `createdAt` (`app.drafts.ttl-days`, по умолчанию 31 день); просроченные удаляет планировщик.
+- Полей рецепта (`title`, `time`, `ingredients`) намеренно нет: их добавит этап разбора скриншотов.
+
+#### `RecipeDraftScreenshot`
+
+- Скриншот черновика: `draft`, `url`, `sortOrder`, `sizeBytes`, `createdAt`.
+- `url` — публичный `/api/files/{uuid}.{ext}`, файл лежит в локальном хранилище.
+- `sortOrder` (колонка `sort_order`) — порядок страниц, уникален в пределах черновика.
+- `sizeBytes` нужен для квоты пользователя (100 МБ по всем черновикам) и для отображения.
 
 ## DTO
 
@@ -224,7 +240,8 @@ User 1 ─── 0..* Notification
 - `NotificationService` — in-app уведомления и события предложений/со-авторов.
 - `MailDeliveryService` — основной SMTP + дублирование в Mailpit.
 - `ExportImportService` — личный JSON-экспорт/импорт книг, рецептов и избранного.
-- `FileStorageService` — локальное хранение иконок, валидация изображений.
+- `FileStorageService` — локальное хранение иконок и скриншотов, валидация изображений.
+- `RecipeDraftService` — временные рецепты, скриншоты, срок жизни, уведомления и очистка.
 - `RateLimitService` — in-memory лимиты для auth-эндпоинтов.
 - `BookService` — CRUD, пагинация, фильтры, видимость, пакетный `recipeCount`, форки, иконки.
 - `RecipeService` — CRUD, вложенные шаги/ингредиенты, проверки категории/тегов/ингредиентов, флаги прав.
@@ -266,6 +283,10 @@ User 1 ─── 0..* Notification
 - Отзывы: только для публичных книг, автор объекта не оценивает свой объект.
 - Уведомления создаются в той же транзакции, что и основное событие.
 - Иконки: PNG/JPEG/WebP до 5 МБ, проверка магических байтов.
+- Скриншоты черновиков: PNG/JPEG/WebP до 7 МБ и 8192 px, отдельные лимиты от иконок.
+- Черновик виден только владельцу: чужой запрос даёт `404`, а не `403`.
+- Скриншоты отдаются по публичному `/api/files/{uuid}` — ссылка неугадываемая, без авторизации.
+- Просроченные черновики удаляются планировщиком вместе с файлами; фотографии никогда не логируются.
 - Основной `iconUrl` — публичный `/api/files/{uuid}`; старые `/api/books/{id}/icon` и `/api/recipes/{id}/icon` сохранены с проверкой доступа.
 - Rate limiting: in-memory, `429` + `Retry-After`, без раскрытия существования email.
 - Личный экспорт не содержит паролей и хешей.
@@ -291,6 +312,9 @@ User 1 ─── 0..* Notification
 - Flyway подключён: отдельные наборы миграций для H2 и PostgreSQL, `ddl-auto: validate`.
 - PostgreSQL-миграции проверяются Testcontainers (`postgres:17-alpine`).
 - Почта: local — Mailpit (`localhost:1025`), web — SMTP из env; подтверждение email выключено по умолчанию.
+- Черновики: `APP_DRAFTS_TTL_DAYS` (31), `APP_DRAFTS_MAX_SCREENSHOTS` (10), `APP_DRAFTS_MAX_DRAFTS` (20),
+  `APP_DRAFTS_MAX_FILE_BYTES` (7 МБ), `APP_DRAFTS_MAX_FILE_DIMENSION` (8192), `APP_DRAFTS_MAX_TOTAL_BYTES` (100 МБ),
+  `APP_DRAFTS_CLEANUP_CRON` (`0 30 3 * * *`), `APP_DRAFTS_NOTIFY_CRON` (`0 0 9 * * *`).
 
 ## Тесты
 
@@ -306,6 +330,8 @@ User 1 ─── 0..* Notification
 - `Stage5IntegrationTest` — отзывы, избранное, комментарии, уведомления и multi-word поиск.
 - `Stage6IntegrationTest` — иконки и личный экспорт/импорт.
 - `Stage65IntegrationTest` — SPA-fallback, payload, отзывы, ингредиенты, уведомления, шрифты.
+- `Stage7IntegrationTest` — черновики со скриншотами: загрузка, порядок, удаление, срок жизни, уведомления, очистка.
+- `RecipeDraftLimitsIntegrationTest` — лимиты скриншотов и черновиков.
 - `TagPrivacyIntegrationTest` — видимость тегов.
 - `MailDeliveryServiceTest` — дублирование и fallback писем.
 - `RateLimitIntegrationTest` — лимиты логина, регистрации и повторного письма.
@@ -317,4 +343,4 @@ User 1 ─── 0..* Notification
 - Полнотекстовый поиск не реализован: используется multi-word `LIKE`.
 - Rate limiting работает в памяти одного инстанса; для кластера нужен Redis.
 - JWT rotation без `kid` и нескольких публичных ключей: замена ключей разлогинивает access-токены.
-- Stage 7 (ИИ-импорт по скриншоту) не начат.
+- Stage 8 (ИИ-разбор скриншотов) не начат: черновик хранит только изображения.

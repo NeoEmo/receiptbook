@@ -6,6 +6,7 @@ import hexletstd.mypet.receiptbook.exceptions.ResourceNotFoundException;
 import hexletstd.mypet.receiptbook.model.BookCollaborator;
 import hexletstd.mypet.receiptbook.model.Notification;
 import hexletstd.mypet.receiptbook.model.Proposal;
+import hexletstd.mypet.receiptbook.model.RecipeDraft;
 import hexletstd.mypet.receiptbook.model.User;
 import hexletstd.mypet.receiptbook.model.enums.BookPermission;
 import hexletstd.mypet.receiptbook.model.enums.NotificationTargetType;
@@ -15,7 +16,9 @@ import hexletstd.mypet.receiptbook.repository.BookCollaboratorRepository;
 import hexletstd.mypet.receiptbook.repository.NotificationRepository;
 import hexletstd.mypet.receiptbook.security.BookAccess;
 import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -30,6 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class NotificationService {
+	private static final DateTimeFormatter DRAFT_DATE =
+			DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag("ru"));
 	private final NotificationRepository notificationRepository;
 	private final BookCollaboratorRepository collaboratorRepository;
 
@@ -93,6 +98,69 @@ public class NotificationService {
 				NotificationTargetType.BOOK,
 				collaborator.getBook().getId()
 		);
+	}
+
+	/**
+	 * Напоминает о скором удалении черновика.
+	 * <p>
+	 * Уведомление не создаётся, если по этому черновику уже есть непрочитанное
+	 * напоминание: иначе за неделю их накопилось бы по одному в день на каждый черновик.
+	 *
+	 * @param draft черновик
+	 * @param daysLeft сколько дней осталось до удаления
+	 */
+	@Transactional
+	public void draftExpiring(RecipeDraft draft, long daysLeft) {
+		boolean alreadyNotified = notificationRepository.existsByUserIdAndTypeAndTargetTypeAndTargetIdAndReadAtIsNull(
+				draft.getAuthor().getId(),
+				NotificationType.DRAFT_EXPIRING,
+				NotificationTargetType.RECIPE_DRAFT,
+				draft.getId()
+		);
+		if (alreadyNotified) {
+			return;
+		}
+		long screenshots = draft.getScreenshots().size();
+		String payload = "Черновик с "
+				+ screenshots
+				+ " "
+				+ plural(screenshots, "скриншотом", "скриншотами", "скриншотами")
+				+ " от "
+				+ DRAFT_DATE.format(draft.getCreatedAt())
+				+ " удалится "
+				+ deadline(daysLeft);
+		create(
+				draft.getAuthor(),
+				NotificationType.DRAFT_EXPIRING,
+				payload,
+				NotificationTargetType.RECIPE_DRAFT,
+				draft.getId()
+		);
+	}
+
+	private static String deadline(long daysLeft) {
+		if (daysLeft <= 0) {
+			return "сегодня";
+		}
+		if (daysLeft == 1) {
+			return "завтра";
+		}
+		return "через " + daysLeft + " " + plural(daysLeft, "день", "дня", "дней");
+	}
+
+	private static String plural(long value, String one, String few, String many) {
+		long mod100 = Math.abs(value) % 100;
+		if (mod100 >= 11 && mod100 <= 14) {
+			return many;
+		}
+		long mod10 = mod100 % 10;
+		if (mod10 == 1) {
+			return one;
+		}
+		if (mod10 >= 2 && mod10 <= 4) {
+			return few;
+		}
+		return many;
 	}
 
 	public PageDTO<NotificationDTO> findAll(User currentUser, int page, int size) {
