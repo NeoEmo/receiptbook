@@ -7,6 +7,7 @@ import ThemeToggle from '../features/theme/ThemeToggle'
 import { HeartIcon } from './FavoriteButton'
 import NotificationBell from './NotificationBell'
 import ProfileMenu from './ProfileMenu'
+import SearchBox from './SearchBox'
 import Spinner from './Spinner'
 import ToastHost from './ToastHost'
 
@@ -34,7 +35,9 @@ export default function Layout() {
           <nav className="flex items-center gap-4 text-sm">
             {status === 'authenticated' ? <NotificationBell /> : null}
 
-            <Link to="/">Книги</Link>
+            <Link to="/catalog">Книги</Link>
+
+            <SearchBox />
 
             {status === 'unknown' ? (
               <span className="text-slate-400 dark:text-slate-500">Проверяем сессию…</span>

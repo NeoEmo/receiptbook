@@ -383,7 +383,7 @@ export default function RecipeFormPage({ propose = false }) {
       {!isEdit && !isPropose ? (
         <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
           Есть скриншоты рецепта?{' '}
-          <Link to="/recipe-drafts">Соберите черновик</Link> — он хранится 31 день.
+          <Link to="/?tab=drafts">Соберите черновик</Link> — он хранится 31 день.
         </p>
       ) : null}
 

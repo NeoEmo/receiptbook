@@ -5,8 +5,8 @@ import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import { selectAuthStatus } from './features/auth/authSlice'
 import { bootstrapSession } from './features/auth/thunks'
+import HomePage from './pages/HomePage'
 import BooksPage from './pages/BooksPage'
-
 // главная остаётся в основном чанке, остальные страницы грузятся по требованию
 const BookFormPage = lazy(() => import('./pages/BookFormPage'))
 const BookPage = lazy(() => import('./pages/BookPage'))
@@ -20,6 +20,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const ProposalPage = lazy(() => import('./pages/ProposalPage'))
 const RecipeDraftPage = lazy(() => import('./pages/RecipeDraftPage'))
 const RecipeDraftsPage = lazy(() => import('./pages/RecipeDraftsPage'))
+const SearchPage = lazy(() => import('./pages/SearchPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const RecipeFormPage = lazy(() => import('./pages/RecipeFormPage'))
 const RecipePage = lazy(() => import('./pages/RecipePage'))
@@ -41,7 +42,9 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<BooksPage />} />
+        <Route index element={<HomePage />} />
+        <Route path="catalog" element={<BooksPage />} />
+        <Route path="search" element={<SearchPage />} />
         <Route path="books/:id" element={<BookPage />} />
         <Route path="recipes/:id" element={<RecipePage />} />
         <Route path="tags/:tagId" element={<TagPage />} />

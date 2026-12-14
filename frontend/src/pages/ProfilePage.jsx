@@ -268,7 +268,7 @@ export default function ProfilePage() {
               Скриншоты рецептов, которые вы ещё не разобрали. Черновик хранится 31 день,
               за неделю до удаления придёт уведомление.
             </p>
-            <Link to="/recipe-drafts" className="btn btn-secondary mt-3">
+            <Link to="/?tab=drafts" className="btn btn-secondary mt-3">
               Мои черновики
             </Link>
           </div>

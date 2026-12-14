@@ -27,6 +27,14 @@ export default function BookCard({ book, favoriteActions = false }) {
                   <HeartIcon filled />
                 </span>
               ) : null}
+              {book.forkedFromId ? (
+                <span
+                  className="badge"
+                  title={book.forkedFromTitle ? `Форк «${book.forkedFromTitle}»` : 'Форк'}
+                >
+                  Форк
+                </span>
+              ) : null}
             </div>
           </div>
           <span className="badge shrink-0">{labelOf(visibilityLabels, book.visibility)}</span>

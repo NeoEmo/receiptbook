@@ -40,6 +40,14 @@ export default function BooksTable({ books = [], favoriteActions = false }) {
                     <HeartIcon filled />
                   </span>
                 ) : null}
+                {book.forkedFromId ? (
+                  <span
+                    className="badge"
+                    title={book.forkedFromTitle ? `Форк «${book.forkedFromTitle}»` : 'Форк'}
+                  >
+                    Форк
+                  </span>
+                ) : null}
               </div>
             </td>
             <td className="max-w-xs text-slate-600 dark:text-slate-400">
