@@ -40,7 +40,7 @@ backups/
 .env
 
 # Generated code dump
-all_code.txt
+all_java.txt
 all_js.txt
 all_jsx.txt
 all_css.txt
