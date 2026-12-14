@@ -124,6 +124,7 @@ const FIELD_LABELS = {
   bookId: 'Книга',
   categoryId: 'Категория',
   tagIds: 'Теги',
+  fontFamily: 'Шрифт',
   ingredients: 'Ингредиенты',
   steps: 'Шаги',
   difficulty: 'Сложность',
@@ -142,6 +143,7 @@ const CONSTRAINT_MESSAGES = [
   [/must be greater than or equal to (\d+)/i, (match) => `значение должно быть не меньше ${match[1]}`],
   [/must be greater than (\d+)/i, (match) => `значение должно быть больше ${match[1]}`],
   [/must be less than or equal to (\d+)/i, (match) => `значение должно быть не больше ${match[1]}`],
+  [/^Unknown font family/i, 'неизвестный шрифт, выберите шрифт из списка'],
 ]
 
 function translateDetail(detail) {

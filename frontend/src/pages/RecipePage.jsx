@@ -98,7 +98,8 @@ export default function RecipePage() {
   const serverFont = fontFromApi(recipe.fontFamily)
   const recipeFont = fonts.fontFor('recipe', id, serverFont)
   const canChangeFont = canEdit(recipe, user)
-  const fontMenuValue = canChangeFont ? recipeFont : fontOverride
+  // у автора показываем серверный шрифт (его видят все), у читателя — личное переопределение
+  const fontMenuValue = canChangeFont ? serverFont : fontOverride
 
   const handleFontChange = async (value) => {
     if (!canChangeFont) {

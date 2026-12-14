@@ -35,6 +35,11 @@ export default function BookCard({ book, favoriteActions = false }) {
                   Форк
                 </span>
               ) : null}
+              {book.collaborator ? (
+                <span className="badge" title="Вы со-автор этой книги">
+                  Со-автор
+                </span>
+              ) : null}
             </div>
           </div>
           <span className="badge shrink-0">{labelOf(visibilityLabels, book.visibility)}</span>

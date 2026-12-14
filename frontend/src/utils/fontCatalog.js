@@ -103,3 +103,71 @@ export function catalogByCategory() {
     fonts: fontCatalog.filter((font) => font.category === category.key),
   }))
 }
+
+/**
+ * Старые серверные идентификаторы: миграция V16 перевела их в шрифты каталога.
+ * Оставляем для старых локальных настроек и закэшированных DTO.
+ */
+const LEGACY_API_FONTS = {
+  SERIF: 'literata',
+  MONO: 'jetbrains-mono',
+}
+
+/**
+ * Идентификатор каталога → значение `fontFamily` в API.
+ * @param {string|null|undefined} id
+ * @returns {string}
+ */
+export function toApiFontId(id) {
+  if (!id || id === 'default') {
+    return 'DEFAULT'
+  }
+
+  return String(id).trim().toUpperCase().replace(/-/g, '_')
+}
+
+/**
+ * `fontFamily` из API → идентификатор каталога.
+ * Неизвестный шрифт становится `default`.
+ * @param {string|null|undefined} value
+ * @returns {string}
+ */
+export function fontKeyFromApi(value) {
+  const api = String(value ?? '').trim().toUpperCase()
+
+  if (!api || api === 'DEFAULT') {
+    return 'default'
+  }
+
+  if (LEGACY_API_FONTS[api]) {
+    return LEGACY_API_FONTS[api]
+  }
+
+  const font = fontCatalog.find((item) => toApiFontId(item.id) === api)
+
+  return font ? font.id : 'default'
+}
+
+/**
+ * Человекочитаемое название серверного шрифта, которого нет в локальном каталоге.
+ * @param {string} value идентификатор из API
+ * @returns {string}
+ */
+export function apiFontLabel(value) {
+  const font = getCatalogFont(fontKeyFromApi(value))
+
+  if (font) {
+    return font.label
+  }
+
+  return String(value ?? '')
+    .toLowerCase()
+    .split('_')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
+}
+
+/** Все идентификаторы, которые знает локальный каталог, в формате API. */
+export const fallbackServerFontIds = ['DEFAULT', ...fontCatalog.map((font) => toApiFontId(font.id))]
+

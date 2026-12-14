@@ -47,11 +47,13 @@ describe('translateImportWarnings', () => {
         'Book already exists: Домашние рецепты',
         'Category not found, recipe imported without category: Выпечка',
         'Empty recipe entry was skipped',
+        'Unknown font family, applied DEFAULT: COMIC',
       ]),
     ).toEqual([
       'Книга уже существует: Домашние рецепты',
       'Категория не найдена, рецепт импортирован без категории: Выпечка',
       'Пропущена пустая запись рецепта',
+      'Неизвестный шрифт, применён стандартный: COMIC',
     ])
   })
 

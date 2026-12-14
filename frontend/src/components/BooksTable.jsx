@@ -48,6 +48,11 @@ export default function BooksTable({ books = [], favoriteActions = false }) {
                     Форк
                   </span>
                 ) : null}
+                {book.collaborator ? (
+                  <span className="badge" title="Вы со-автор этой книги">
+                    Со-автор
+                  </span>
+                ) : null}
               </div>
             </td>
             <td className="max-w-xs text-slate-600 dark:text-slate-400">

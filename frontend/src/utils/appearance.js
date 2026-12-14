@@ -1,13 +1,27 @@
-import { getCatalogFont } from './fontCatalog'
+import {
+  apiFontLabel,
+  fallbackServerFontIds,
+  fontKeyFromApi,
+  getCatalogFont,
+  toApiFontId,
+} from './fontCatalog'
 
 export const FONTS_STORAGE_KEY = 'receiptbook:fonts'
 
+/** Шрифт приложения по умолчанию. */
+export const defaultFontOption = {
+  value: 'default',
+  label: 'Как в приложении',
+  hint: 'Без изменений',
+}
+
 /**
- * Системные пресеты: участвуют в серверном `fontFamily` и остаются
- * доступны авторам, пока бэкенд знает только DEFAULT/SERIF/MONO.
+ * Старые системные пресеты. Новым авторам они уже не показываются:
+ * сервер принимает каталог Fontsource, а эти значения нужны только для
+ * миграции сохранённых настроек.
  */
 export const fontOptions = [
-  { value: 'default', label: 'Как в приложении', hint: 'Без изменений' },
+  defaultFontOption,
   { value: 'serif', label: 'Книжный', hint: 'С засечками' },
   { value: 'mono', label: 'Машинописный', hint: 'Моноширинный' },
 ]
@@ -24,8 +38,12 @@ const SYSTEM_FONT_STACKS = {
   mono: 'ui-monospace, SFMono-Regular, "Courier New", monospace',
 }
 
-const API_TO_KEY = { DEFAULT: 'default', SERIF: 'serif', MONO: 'mono' }
-const KEY_TO_API = { default: 'DEFAULT', serif: 'SERIF', mono: 'MONO' }
+// V16 перевела SERIF/MONO в LITERATA/JETBRAINS_MONO; локальные настройки
+// мигрируем так же, чтобы читатель увидел тот же шрифт, что и остальные.
+const LEGACY_LOCAL_FONTS = {
+  serif: 'literata',
+  mono: 'jetbrains-mono',
+}
 
 const KINDS = ['book', 'recipe']
 
@@ -63,22 +81,70 @@ function isValidLineHeight(value) {
 }
 
 /**
- * `fontFamily` из API → локальный ключ.
+ * `fontFamily` из API → идентификатор каталога.
+ * Старые `SERIF`/`MONO` тоже понимаются: они ведут в `literata`/`jetbrains-mono`.
  * @param {string|null|undefined} value
- * @returns {'default'|'serif'|'mono'}
+ * @returns {string}
  */
 export function fontFromApi(value) {
-  return API_TO_KEY[value] ?? 'default'
+  return fontKeyFromApi(value)
 }
 
 /**
- * Локальный системный ключ → `fontFamily` для PATCH.
- * Каталог «Шрифтов 2.0» пока только личный: бэкенд знает три значения.
+ * Идентификатор каталога → `fontFamily` для create/PATCH.
+ * Старые локальные `serif`/`mono` переводятся в новые серверные id.
  * @param {string|null|undefined} value
- * @returns {'DEFAULT'|'SERIF'|'MONO'}
+ * @returns {string}
  */
 export function fontToApi(value) {
-  return KEY_TO_API[value] ?? 'DEFAULT'
+  if (!value || value === 'default') {
+    return 'DEFAULT'
+  }
+
+  return toApiFontId(LEGACY_LOCAL_FONTS[value] ?? value)
+}
+
+/**
+ * Строит вариант шрифта для автора по серверному идентификатору.
+ * @param {string} value id из `GET /api/config/public` → `fontFamilies`
+ * @returns {{value: string, label: string, hint: string}}
+ */
+export function fontOptionFromApiId(value) {
+  const api = String(value ?? '').trim().toUpperCase()
+
+  if (!api || api === 'DEFAULT') {
+    return defaultFontOption
+  }
+
+  const font = getCatalogFont(fontKeyFromApi(api))
+
+  if (font) {
+    return { value: font.id, label: font.label, hint: font.hint }
+  }
+
+  // сервер разрешил шрифт, которого нет в локальной сборке: показываем его
+  // без превью, но сохранить сможем — id округлится обратно в API
+  return {
+    value: api.toLowerCase().replace(/_/g, '-'),
+    label: apiFontLabel(api),
+    hint: 'Серверный шрифт',
+  }
+}
+
+/**
+ * Варианты шрифта, разрешённые сервером. Без конфига берём весь локальный
+ * каталог — наборы по умолчанию на бэкенде и фронте совпадают.
+ * @param {string[]|null|undefined} ids
+ * @returns {Array<{value: string, label: string, hint: string}>}
+ */
+export function serverFontOptions(ids) {
+  const source = Array.isArray(ids) && ids.length ? ids : fallbackServerFontIds
+
+  return source.map(fontOptionFromApiId)
+}
+
+function migrateLocalFont(value) {
+  return LEGACY_LOCAL_FONTS[value] ?? value
 }
 
 /**
@@ -150,10 +216,10 @@ function normalizeSettings(value) {
 
   // миграция: раньше `default` был значением по умолчанию и означал «шрифт приложения»;
   // теперь по умолчанию показываем шрифт автора
-  if (value.global === 'default') {
-    settings.global = 'server'
-  } else if (isValidGlobalFont(value.global)) {
-    settings.global = value.global
+  const global = value.global === 'default' ? 'server' : migrateLocalFont(value.global)
+
+  if (isValidGlobalFont(global)) {
+    settings.global = global
   }
 
   if (isValidReadingSize(value.size)) {
@@ -172,8 +238,10 @@ function normalizeSettings(value) {
     }
 
     for (const [id, font] of Object.entries(map)) {
-      if (isValidEntityFont(font)) {
-        settings[kind][id] = font
+      const migrated = migrateLocalFont(font)
+
+      if (isValidEntityFont(migrated)) {
+        settings[kind][id] = migrated
       }
     }
   }
@@ -242,7 +310,9 @@ export function resolveFont(settings, kind, id, serverFont = 'default') {
  * @returns {object} новые настройки
  */
 export function withGlobalFont(settings, font) {
-  return { ...settings, global: isValidGlobalFont(font) ? font : 'server' }
+  const migrated = migrateLocalFont(font)
+
+  return { ...settings, global: isValidGlobalFont(migrated) ? migrated : 'server' }
 }
 
 /**
@@ -274,11 +344,12 @@ export function withLineHeight(settings, lineHeight) {
 export function withEntityFont(settings, kind, id, font) {
   const map = { ...(settings?.[kind] ?? {}) }
   const key = String(id)
+  const migrated = migrateLocalFont(font)
 
   if (font === 'inherit') {
     delete map[key]
-  } else if (isValidEntityFont(font)) {
-    map[key] = font
+  } else if (isValidEntityFont(migrated)) {
+    map[key] = migrated
   }
 
   return { ...settings, [kind]: map }

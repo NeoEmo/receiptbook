@@ -65,6 +65,10 @@ const WARNING_RULES = [
   [/^Book without title was skipped$/i, 'Пропущена книга без названия'],
   [/^Recipe without title was skipped$/i, 'Пропущен рецепт без названия'],
   [/^Favorite without type or title was skipped$/i, 'Пропущено избранное без типа или названия'],
+  [
+    /^Unknown font family, applied DEFAULT: (.+)$/i,
+    'Неизвестный шрифт, применён стандартный: $1',
+  ],
 ]
 
 /**

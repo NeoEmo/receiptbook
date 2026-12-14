@@ -10,6 +10,7 @@ import {
   isValidFont,
   readFontSettings,
   resolveFont,
+  serverFontOptions,
   withEntityFont,
   withGlobalFont,
   withLineHeight,
@@ -46,11 +47,11 @@ describe('шрифты', () => {
   })
 
   it('по умолчанию берёт шрифт книги с сервера', () => {
-    expect(resolveFont(defaultFontSettings(), 'book', 1, 'serif')).toBe('serif')
-    expect(resolveFont(defaultFontSettings(), 'recipe', 2, 'mono')).toBe('mono')
+    expect(resolveFont(defaultFontSettings(), 'book', 1, 'literata')).toBe('literata')
+    expect(resolveFont(defaultFontSettings(), 'recipe', 2, 'jetbrains-mono')).toBe('jetbrains-mono')
 
-    const personal = { global: 'serif', book: { 1: 'default' }, recipe: {} }
-    expect(resolveFont(personal, 'book', 1, 'mono')).toBe('default')
+    const personal = { global: 'literata', book: { 1: 'default' }, recipe: {} }
+    expect(resolveFont(personal, 'book', 1, 'caveat')).toBe('default')
   })
 
   it('переопределение «как у книги» важнее общей настройки', () => {
@@ -70,11 +71,38 @@ describe('шрифты', () => {
   })
 
   it('переводит fontFamily из API и обратно', () => {
-    expect(fontFromApi('SERIF')).toBe('serif')
+    expect(fontFromApi('LITERATA')).toBe('literata')
+    expect(fontFromApi('JETBRAINS_MONO')).toBe('jetbrains-mono')
+    expect(fontFromApi('SOURCE_SERIF_4')).toBe('source-serif-4')
+    expect(fontFromApi('DEFAULT')).toBe('default')
     expect(fontFromApi(undefined)).toBe('default')
-    expect(fontToApi('mono')).toBe('MONO')
-    expect(fontToApi('literata')).toBe('DEFAULT')
-    expect(fontToApi('nope')).toBe('DEFAULT')
+
+    // старые значения из старых DTO и локальных настроек
+    expect(fontFromApi('SERIF')).toBe('literata')
+    expect(fontFromApi('MONO')).toBe('jetbrains-mono')
+
+    expect(fontToApi('literata')).toBe('LITERATA')
+    expect(fontToApi('jetbrains-mono')).toBe('JETBRAINS_MONO')
+    expect(fontToApi('source-serif-4')).toBe('SOURCE_SERIF_4')
+    expect(fontToApi('default')).toBe('DEFAULT')
+    expect(fontToApi('serif')).toBe('LITERATA')
+    expect(fontToApi('mono')).toBe('JETBRAINS_MONO')
+    expect(fontToApi('nope')).toBe('NOPE')
+  })
+
+  it('строит варианты шрифтов из серверного каталога', () => {
+    const options = serverFontOptions(['DEFAULT', 'LITERATA', 'CUSTOM_FONT'])
+
+    expect(options.map((option) => option.value)).toEqual(['default', 'literata', 'custom-font'])
+    expect(options[1].label).toBe('Literata')
+    expect(options[2].label).toBe('Custom Font')
+  })
+
+  it('без конфига отдаёт весь локальный каталог', () => {
+    const options = serverFontOptions()
+
+    expect(options).toHaveLength(fontCatalog.length + 1)
+    expect(options[0].value).toBe('default')
   })
 })
 
@@ -109,18 +137,35 @@ describe('настройки шрифтов', () => {
 
   it('хранит и читает выбор', () => {
     const settings = withEntityFont(
-      withGlobalFont(defaultFontSettings(), 'serif'),
+      withGlobalFont(defaultFontSettings(), 'literata'),
       'recipe',
       7,
-      'mono',
+      'caveat',
     )
 
     writeFontSettings(settings)
 
     expect(readFontSettings()).toMatchObject({
-      global: 'serif',
+      global: 'literata',
       book: {},
-      recipe: { 7: 'mono' },
+      recipe: { 7: 'caveat' },
+    })
+  })
+
+  it('мигрирует старые локальные serif/mono в шрифты каталога', () => {
+    window.localStorage.setItem(
+      FONTS_STORAGE_KEY,
+      JSON.stringify({
+        global: 'serif',
+        book: { 1: 'mono' },
+        recipe: { 2: 'serif' },
+      }),
+    )
+
+    expect(readFontSettings()).toMatchObject({
+      global: 'literata',
+      book: { 1: 'jetbrains-mono' },
+      recipe: { 2: 'literata' },
     })
   })
 
@@ -161,7 +206,7 @@ describe('настройки шрифтов', () => {
       global: 'server',
       size: 'md',
       lineHeight: 'normal',
-      book: { 1: 'serif' },
+      book: { 1: 'literata' },
       recipe: {},
     })
 

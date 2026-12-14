@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { fontOptions, fontStack, serverFontOption } from '../utils/appearance'
+import { defaultFontOption, fontStack, serverFontOption } from '../utils/appearance'
 import { catalogByCategory } from '../utils/fontCatalog'
+import { useServerFonts } from '../hooks/useServerFonts'
 
 const inheritOption = {
   value: 'inherit',
@@ -37,17 +38,18 @@ function OptionButton({ option, active, onSelect }) {
 }
 
 /**
- * Компактное меню «Aa» в шапке книги или рецепта: шрифт только для этой страницы.
+ * Компактное меню «Aa» в шапке книги или рецепта.
  *
- * Автору доступны только три серверных пресета (их видит и DTO), читателю —
- * весь каталог «Шрифты 2.0», который хранится в браузере.
+ * У автора список шрифтов приходит с сервера (`fontFamilies`) и сохраняется
+ * для всех читателей. Читателю доступен весь локальный каталог, выбор живёт
+ * только в его браузере.
  *
  * @param {object} props
  * @param {string} props.value текущее значение или `inherit`
  * @param {(value: string) => void} props.onChange
  * @param {string} props.label подпись кнопки и меню
  * @param {boolean} [props.includeInherit] показывать «как у вас по умолчанию»
- * @param {boolean} [props.catalog] показать каталог шрифтов вместо трёх пресетов
+ * @param {boolean} [props.catalog] локальный каталог вместо серверного списка
  * @param {string} [props.hint] подпись внизу меню
  */
 export default function FontMenu({
@@ -60,6 +62,7 @@ export default function FontMenu({
 }) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef(null)
+  const serverFonts = useServerFonts()
 
   useEffect(() => {
     if (!open) {
@@ -92,15 +95,17 @@ export default function FontMenu({
     setOpen(false)
   }
 
-  const systemOptions = [
-    ...(includeInherit ? [inheritOption] : []),
-    ...(catalog ? [serverFontOption] : []),
-    ...fontOptions,
-  ]
-
   const groups = catalog
     ? [
-        { key: 'system', label: 'Системные', options: systemOptions },
+        {
+          key: 'system',
+          label: 'Системные',
+          options: [
+            ...(includeInherit ? [inheritOption] : []),
+            serverFontOption,
+            defaultFontOption,
+          ],
+        },
         ...catalogByCategory().map(({ key, label: groupLabel, fonts }) => ({
           key,
           label: groupLabel,
@@ -111,7 +116,7 @@ export default function FontMenu({
           })),
         })),
       ]
-    : [{ key: 'system', label: null, options: systemOptions }]
+    : [{ key: 'server', label: null, options: serverFonts }]
 
   return (
     <div className="relative" ref={containerRef}>

@@ -140,8 +140,8 @@ export default function BookPage() {
   const serverFont = fontFromApi(book.fontFamily)
   const bookFont = fonts.fontFor('book', id, serverFont)
   const canChangeFont = canEdit(book, user)
-  // у автора показываем фактический шрифт, у читателя — личное переопределение
-  const fontMenuValue = canChangeFont ? bookFont : fontOverride
+  // у автора показываем серверный шрифт (его видят все), у читателя — личное переопределение
+  const fontMenuValue = canChangeFont ? serverFont : fontOverride
 
   const handleFontChange = async (value) => {
     if (!canChangeFont) {
@@ -174,6 +174,11 @@ export default function BookPage() {
           <IconImage kind="book" id={book.id} iconUrl={book.iconUrl} className="h-14 w-14" />
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{book.title}</h1>
           <span className="badge">{labelOf(visibilityLabels, book.visibility)}</span>
+          {book.collaborator ? (
+            <span className="badge" title="Вы со-автор этой книги">
+              Со-автор
+            </span>
+          ) : null}
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
