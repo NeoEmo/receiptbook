@@ -5,6 +5,7 @@ import { selectAuthStatus, selectUser } from '../features/auth/authSlice'
 import { logoutSession } from '../features/auth/thunks'
 import ThemeToggle from '../features/theme/ThemeToggle'
 import { HeartIcon } from './FavoriteButton'
+import Footer from './Footer'
 import NotificationBell from './NotificationBell'
 import ProfileMenu from './ProfileMenu'
 import SearchBox from './SearchBox'
@@ -84,9 +85,7 @@ export default function Layout() {
         </Suspense>
       </main>
 
-      <footer className="border-t border-slate-200 py-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-        ReceiptBook — учебный проект
-      </footer>
+      <Footer />
 
       <ToastHost />
     </div>
