@@ -4,22 +4,34 @@ import BooksList from './BooksList'
 import EmptyState from './EmptyState'
 import ErrorBanner from './ErrorBanner'
 import Spinner from './Spinner'
-import TabNav from './TabNav'
 import { useCurrentUser } from '../features/auth/useCurrentUser'
 import { usePageParam } from '../hooks/usePageParam'
 import { plural } from '../utils/format'
 
 const PAGE_SIZE = 10
 
+const SCOPE_META = {
+  mine: {
+    title: 'Мои книги',
+    fallback: 'Ваши книги и форки',
+    suffix: 'включая форки',
+  },
+  collaborators: {
+    title: 'Со-авторские книги',
+    fallback: 'Книги, где вы со-автор',
+    suffix: 'где вы со-автор',
+  },
+}
+
 /**
- * Книги на личном столе: собственные (включая форки) или со-авторские.
- * Это два разных серверных фильтра, поэтому и списки разделены вкладками.
- * @param {{scope?: 'mine'|'collaborators'}} props
+ * Один список личного стола: свои книги/форки или со-авторские.
+ * @param {{scope: 'mine'|'collaborators', showHeading?: boolean, compactEmpty?: boolean}} props
  */
-export default function MyBooksPanel({ scope = 'mine' }) {
+function BooksScopeSection({ scope, showHeading = false, compactEmpty = false }) {
   const user = useCurrentUser()
-  const [page, setPage] = usePageParam()
   const isCollaborators = scope === 'collaborators'
+  const meta = SCOPE_META[scope]
+  const [page, setPage] = usePageParam(isCollaborators ? 'collabPage' : 'page')
 
   const { data, isLoading, isFetching, error, refetch } = useGetBooksQuery(
     {
@@ -31,28 +43,21 @@ export default function MyBooksPanel({ scope = 'mine' }) {
     { skip: !user },
   )
 
+  const isEmpty = !isLoading && !error && !data?.items?.length
+
   return (
-    <div>
-      <div className="mb-4">
-        <TabNav
-          label="Мои и со-авторские книги"
-          activeKey={scope}
-          items={[
-            { key: 'mine', label: 'Мои', to: '/' },
-            { key: 'collaborators', label: 'Со-авторские', to: '/?scope=collaborators' },
-          ]}
-        />
-      </div>
+    <section>
+      {showHeading ? (
+        <h2 className="mb-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
+          {meta.title}
+        </h2>
+      ) : null}
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-slate-500 dark:text-slate-400">
           {data
-            ? `${data.total} ${plural(data.total, 'книга', 'книги', 'книг')} · ${
-                isCollaborators ? 'где вы со-автор' : 'включая форки'
-              }`
-            : isCollaborators
-              ? 'Книги, где вы со-автор'
-              : 'Ваши книги и форки'}
+            ? `${data.total} ${plural(data.total, 'книга', 'книги', 'книг')} · ${meta.suffix}`
+            : meta.fallback}
         </p>
         <div className="flex flex-wrap gap-2">
           <Link to="/catalog" className="btn btn-secondary">
@@ -80,7 +85,24 @@ export default function MyBooksPanel({ scope = 'mine' }) {
         />
       ) : null}
 
-      {!isLoading && !error && !data?.items?.length ? (
+      {isEmpty && compactEmpty ? (
+        <div className="card">
+          <div className="card-body text-sm text-slate-600 dark:text-slate-300">
+            {isCollaborators ? (
+              'Книг, где вы со-автор, пока нет.'
+            ) : (
+              <>
+                Своих книг пока нет.{' '}
+                <Link to="/books/new" className="font-medium text-sky-800 dark:text-sky-300">
+                  Создать книгу
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {isEmpty && !compactEmpty ? (
         <div className="card">
           {isCollaborators ? (
             <EmptyState
@@ -110,6 +132,28 @@ export default function MyBooksPanel({ scope = 'mine' }) {
           )}
         </div>
       ) : null}
+    </section>
+  )
+}
+
+/**
+ * Книги на личном столе. Набор списков задаётся в HomePage шестерёнкой:
+ * «Мои», «Со-авторские» или оба.
+ * @param {{scopes?: Array<'mine'|'collaborators'>}} props
+ */
+export default function MyBooksPanel({ scopes = ['mine', 'collaborators'] }) {
+  const multiple = scopes.length > 1
+
+  return (
+    <div className={multiple ? 'space-y-8' : undefined}>
+      {scopes.map((scope) => (
+        <BooksScopeSection
+          key={scope}
+          scope={scope}
+          showHeading={multiple && scope === 'collaborators'}
+          compactEmpty={multiple}
+        />
+      ))}
     </div>
   )
 }
