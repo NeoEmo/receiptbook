@@ -4,6 +4,7 @@ import StylePicker from '../components/StylePicker'
 import { persistStyle, selectStyle, setStyle } from '../features/theme/themeSlice'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useFontSettings } from '../hooks/useFontSettings'
+import { runAppearanceTransition } from '../utils/appearanceTransition'
 
 export default function SettingsPage() {
   const dispatch = useDispatch()
@@ -13,8 +14,10 @@ export default function SettingsPage() {
   useDocumentTitle('Настройки')
 
   const handleStyleChange = (value) => {
-    dispatch(setStyle(value))
-    persistStyle(value)
+    runAppearanceTransition(() => {
+      dispatch(setStyle(value))
+      persistStyle(value)
+    })
   }
 
   return (

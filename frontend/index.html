@@ -24,8 +24,9 @@
           storedTheme === 'dark' ||
           (storedTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
 
-        // по умолчанию — нео-классика, «Бумага» включается только явным выбором
-        const style = storedStyle === 'paper' ? 'paper' : 'classic'
+        // по умолчанию — нео-классика, другие стили включаются явным выбором
+        const style =
+          storedStyle === 'paper' || storedStyle === 'sage' ? storedStyle : 'classic'
 
         const root = document.documentElement
         root.classList.toggle('dark', isDark)
@@ -35,6 +36,7 @@
         const themeColors = {
           paper: { light: '#f3ebd9', dark: '#1d1810' },
           classic: { light: '#e9eef4', dark: '#131920' },
+          sage: { light: '#e6eee3', dark: '#142115' },
         }
 
         document

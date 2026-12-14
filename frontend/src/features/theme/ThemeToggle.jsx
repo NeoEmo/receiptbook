@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useAppDispatch, useAppSelector } from '../../app/hooks'
+import { runAppearanceTransition } from '../../utils/appearanceTransition'
 import {
   THEME_STORAGE_KEY,
   readStoredTheme,
@@ -12,6 +13,7 @@ import {
 const THEME_COLORS = {
   paper: { light: '#f3ebd9', dark: '#1d1810' },
   classic: { light: '#e9eef4', dark: '#131920' },
+  sage: { light: '#e6eee3', dark: '#142115' },
 }
 
 function applyAppearance(mode, style) {
@@ -94,13 +96,16 @@ export default function ThemeToggle() {
 
   const handleToggle = () => {
     hasExplicitChoice.current = true
-    dispatch(toggleTheme())
 
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'light' : 'dark')
-    } catch {
-      /* localStorage может быть недоступен — тема просто не сохранится */
-    }
+    runAppearanceTransition(() => {
+      dispatch(toggleTheme())
+
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'light' : 'dark')
+      } catch {
+        /* localStorage может быть недоступен — тема просто не сохранится */
+      }
+    })
   }
 
   return (

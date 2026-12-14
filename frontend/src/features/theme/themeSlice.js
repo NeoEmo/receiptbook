@@ -5,6 +5,7 @@ export const STYLE_STORAGE_KEY = 'receiptbook-style'
 
 export const STYLE_PAPER = 'paper'
 export const STYLE_CLASSIC = 'classic'
+export const STYLE_SAGE = 'sage'
 export const DEFAULT_STYLE = STYLE_CLASSIC
 
 /**
@@ -12,7 +13,7 @@ export const DEFAULT_STYLE = STYLE_CLASSIC
  * @returns {boolean}
  */
 export function isThemeStyle(value) {
-  return value === STYLE_PAPER || value === STYLE_CLASSIC
+  return value === STYLE_PAPER || value === STYLE_CLASSIC || value === STYLE_SAGE
 }
 
 export function readStoredTheme() {
@@ -26,7 +27,7 @@ export function readStoredTheme() {
 
 /**
  * Сохранённый стиль оформления или `null`, если пользователь ещё не выбирал.
- * @returns {'paper'|'classic'|null}
+ * @returns {'paper'|'classic'|'sage'|null}
  */
 export function readStoredStyle() {
   try {
@@ -38,7 +39,7 @@ export function readStoredStyle() {
 }
 
 /**
- * @param {'paper'|'classic'} style
+ * @param {'paper'|'classic'|'sage'} style
  */
 export function persistStyle(style) {
   if (!isThemeStyle(style)) {

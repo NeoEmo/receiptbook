@@ -23,6 +23,9 @@ describe('стиль оформления', () => {
     window.localStorage.setItem(STYLE_STORAGE_KEY, 'paper')
     expect(readStoredStyle()).toBe('paper')
 
+    window.localStorage.setItem(STYLE_STORAGE_KEY, 'sage')
+    expect(readStoredStyle()).toBe('sage')
+
     window.localStorage.setItem(STYLE_STORAGE_KEY, 'neon')
     expect(readStoredStyle()).toBeNull()
   })
@@ -39,6 +42,7 @@ describe('стиль оформления', () => {
     const withPaper = reducer(undefined, setStyle('paper'))
     expect(withPaper.style).toBe('paper')
 
+    expect(reducer(withPaper, setStyle('sage')).style).toBe('sage')
     expect(reducer(withPaper, setStyle('neon')).style).toBe(DEFAULT_STYLE)
   })
 

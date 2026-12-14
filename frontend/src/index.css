@@ -70,6 +70,38 @@
     --shadow-lg: 0 12px 24px -6px rgb(64 52 38 / 0.18), 0 4px 10px -4px rgb(64 52 38 / 0.1);
   }
 
+  /* «Сад»: шалфейный фон, почти белые карточки, глубокий зелёный. */
+  html[data-style='sage'] {
+    --color-white: #fdfdfb;
+
+    --color-slate-50: #f4f8f2;
+    --color-slate-100: #e6eee3;
+    --color-slate-200: #d2e0cd;
+    --color-slate-300: #b7ccb1;
+    --color-slate-400: #8aa586;
+    --color-slate-500: #6b8568;
+    --color-slate-600: #526a50;
+    --color-slate-700: #3f563e;
+    --color-slate-800: #2c402c;
+    --color-slate-900: #1f3020;
+    --color-slate-950: #142115;
+
+    --color-sky-50: #eef5ec;
+    --color-sky-100: #dcecd8;
+    --color-sky-200: #bfdbb8;
+    --color-sky-300: #97c08f;
+    --color-sky-400: #6fa367;
+    --color-sky-500: #4f874a;
+    --color-sky-600: #3b6f39;
+    --color-sky-700: #2f5a30;
+    --color-sky-800: #284a29;
+    --color-sky-900: #223d23;
+
+    --shadow-sm: 0 1px 2px 0 rgb(44 64 44 / 0.06), 0 1px 3px 0 rgb(44 64 44 / 0.05);
+    --shadow-md: 0 4px 10px -2px rgb(44 64 44 / 0.1), 0 2px 6px -2px rgb(44 64 44 / 0.07);
+    --shadow-lg: 0 12px 24px -6px rgb(44 64 44 / 0.14), 0 4px 10px -4px rgb(44 64 44 / 0.08);
+  }
+
   html {
     color-scheme: light;
     /* на мобильных не мигает серая плашка при тапе по кнопкам и ссылкам */
@@ -259,5 +291,41 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Мягкая смена темы/стиля: View Transitions в Chromium и цветовые
+   переходы как fallback в остальных браузерах. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: ease;
+}
+
+html.appearance-transition,
+html.appearance-transition *,
+html.appearance-transition *::before,
+html.appearance-transition *::after {
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    color 260ms ease,
+    fill 260ms ease,
+    stroke 260ms ease,
+    box-shadow 260ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  html.appearance-transition,
+  html.appearance-transition *,
+  html.appearance-transition *::before,
+  html.appearance-transition *::after {
+    transition: none !important;
   }
 }
