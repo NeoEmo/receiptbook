@@ -69,6 +69,15 @@ docker compose -f dist/docker-compose.local-pg.yml ps
 
 ## 4. Запустить приложение
 
+Сначала освободить порт 8080: если раньше поднимался локальный compose
+(`docker-compose.yml`), его контейнер уже сидит на этом порту.
+
+```bash
+docker compose down
+```
+
+Затем:
+
 ```cmd
 cd dist
 run-lan.cmd
@@ -78,7 +87,15 @@ run-lan.cmd
 `local-self-hosting`, пишет лог в `logs/app.log` и перезапускает процесс через 5 секунд,
 если тот упал. Остановить — `Ctrl+C`.
 
-Проверка:
+Проверка, что порт занят приложением:
+
+```cmd
+netstat -ano | findstr :8080
+```
+
+В выводе нужна строка с `0.0.0.0:8080` и статусом `LISTENING`.
+
+Проверка HTTP:
 
 ```bash
 curl http://localhost:8080/actuator/health
@@ -97,17 +114,66 @@ ipconfig
 Нужен `IPv4-адрес` активного адаптера, например `192.168.1.50`. На телефоне:
 `http://192.168.1.50:8080`. Телефон и ПК — в одной сети WiFi.
 
-Если не открывается — разрешить порт в файрволе (PowerShell от администратора):
+> Запрос с самого ПК по его же адресу ничего не проверяет: трафик идёт мимо файрвола.
+> Реальная проверка — только с другого устройства.
+
+### Если не открывается
+
+**1. Слушает ли приложение сеть, а не только loopback**
+
+```cmd
+netstat -ano | findstr :8080
+```
+
+Нужно `0.0.0.0:8080` или `[::]:8080`. Если там `127.0.0.1:8080` — приложение
+запущено без `--server.address=0.0.0.0` (например, через `run.cmd`, а не `run-lan.cmd`).
+
+**2. Файрвол и категория сети**
+
+```powershell
+Get-NetFirewallProfile | Select-Object Name, Enabled
+Get-NetConnectionProfile | Select-Object Name, NetworkCategory
+```
+
+Разрешить порт во всех профилях — правило только для `Private` не сработает, если
+Windows считает сеть публичной:
 
 ```powershell
 New-NetFirewallRule -DisplayName "ReceiptBook" -Direction Inbound `
-    -Protocol TCP -LocalPort 8080 -Action Allow -Profile Private
+    -Protocol TCP -LocalPort 8080 -Action Allow -Profile Any
 ```
 
 Проверить, что правило есть:
 
 ```powershell
 Get-NetFirewallRule -DisplayName "ReceiptBook"
+```
+
+Если сеть помечена как `Public`, а правило хочется держать только для домашней,
+сменить категорию (имя адаптера — из `Get-NetConnectionProfile`):
+
+```powershell
+Set-NetConnectionProfile -InterfaceAlias "Ethernet" -NetworkCategory Private
+```
+
+**3. VPN**
+
+Клиент VPN с kill-switch или «блокировкой локальной сети» режет доступ к ПК из
+локальной сети, даже когда файрвол выключен. Проверить: выключить VPN и повторить.
+
+**4. Изоляция клиентов на роутере**
+
+«AP isolation» / «изоляция клиентов» не даёт устройствам в WiFi видеть друг друга —
+никакие правила на ПК это не обойдут. Отключить в настройках роутера.
+
+**5. Docker Desktop (если приложение в контейнере)**
+
+После перезагрузки проброс портов иногда не поднимается: `docker ps` показывает
+`0.0.0.0:8080->8080/tcp`, а `netstat` на хосте пуст и соединения висят в таймауте.
+Лечится перезапуском WSL и Docker Desktop:
+
+```powershell
+wsl --shutdown
 ```
 
 ## 6. Автозапуск и бэкапы
