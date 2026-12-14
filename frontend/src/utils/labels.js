@@ -37,6 +37,7 @@ export const notificationTypeLabels = {
   PROPOSAL_ACCEPTED: 'Предложение принято',
   PROPOSAL_REJECTED: 'Предложение отклонено',
   COLLABORATOR_ADDED: 'Со-авторство',
+  DRAFT_EXPIRING: 'Черновик истекает',
 }
 
 export function labelOf(labels, value, fallback = 'Не указано') {

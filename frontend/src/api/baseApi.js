@@ -79,6 +79,7 @@ export const baseApi = createApi({
     'Notification',
     'Collaborator',
     'AdminUser',
+    'Draft',
   ],
   endpoints: () => ({}),
 })

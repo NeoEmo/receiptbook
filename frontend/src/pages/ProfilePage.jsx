@@ -262,6 +262,17 @@ export default function ProfilePage() {
             </button>
           </div>
 
+          <div className="mt-6 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Черновики</h2>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              Скриншоты рецептов, которые вы ещё не разобрали. Черновик хранится 31 день,
+              за неделю до удаления придёт уведомление.
+            </p>
+            <Link to="/recipe-drafts" className="btn btn-secondary mt-3">
+              Мои черновики
+            </Link>
+          </div>
+
           <DataSection />
 
           {user?.role === 'ADMIN' ? (

@@ -17,6 +17,7 @@ const TARGET_PATHS = {
   BOOK: '/books/',
   RECIPE: '/recipes/',
   PROPOSAL: '/proposals/',
+  RECIPE_DRAFT: '/recipe-drafts/',
 }
 
 /**

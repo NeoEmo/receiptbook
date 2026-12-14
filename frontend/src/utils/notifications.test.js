@@ -25,6 +25,7 @@ describe('notificationHref', () => {
     expect(notificationHref({ targetType: 'PROPOSAL', targetId: 5 })).toBe('/proposals/5')
     expect(notificationHref({ targetType: 'BOOK', targetId: 2 })).toBe('/books/2')
     expect(notificationHref({ targetType: 'RECIPE', targetId: 7 })).toBe('/recipes/7')
+    expect(notificationHref({ targetType: 'RECIPE_DRAFT', targetId: 9 })).toBe('/recipe-drafts/9')
   })
 
   it('не строит ссылку без типа, id или маршрута', () => {

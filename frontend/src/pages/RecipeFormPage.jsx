@@ -380,6 +380,13 @@ export default function RecipeFormPage({ propose = false }) {
         <span className="text-slate-700 dark:text-slate-300">{heading}</span>
       </nav>
 
+      {!isEdit && !isPropose ? (
+        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+          Есть скриншоты рецепта?{' '}
+          <Link to="/recipe-drafts">Соберите черновик</Link> — он хранится 31 день.
+        </p>
+      ) : null}
+
       <form className="space-y-6" onSubmit={handleSubmit} noValidate>
         <section className="card">
           <div className="card-body space-y-4">
