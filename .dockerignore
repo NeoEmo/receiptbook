@@ -11,3 +11,7 @@ frontend/dist
 data
 all_code.txt
 HELP.md
+.env
+dist/
+backups/
+logs/

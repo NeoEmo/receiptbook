@@ -4,8 +4,9 @@ rem selfhosting.env.cmd не коммитится: это локальные с�
 
 rem Администратор создаётся при первом запуске. Без этих двух переменных
 rem приложение не стартует — так и задумано.
-set "APP_ADMIN_EMAIL=admin@example.com"
-set "APP_ADMIN_PASSWORD=change-me-please"
+rem Пароль: минимум 12 символов и не словарный (change-me-too не подойдёт).
+set "APP_ADMIN_EMAIL="
+set "APP_ADMIN_PASSWORD="
 
 rem Подключение к локальному Postgres (docker-compose.local-pg.yml).
 set "APP_DB_URL=jdbc:postgresql://localhost:5433/receiptbook"

@@ -169,7 +169,7 @@ curl -c cookies.txt -X POST http://localhost:8080/api/auth/login \
 Google-вход включается переменной окружения:
 
 ```bash
-GOOGLE_CLIENT_ID=921474526182-0l2pt9mbqebp3c76gm1i6q3inqut9t31.apps.googleusercontent.com
+GOOGLE_CLIENT_ID=<ваш-клиент>.apps.googleusercontent.com
 ```
 
 В Google Cloud Console у OAuth-клиента должны быть Authorized JavaScript origins:
@@ -677,6 +677,25 @@ OpenAPI JSON: `http://localhost:8080/v3/api-docs`.
 - Чужая приватная книга отвечает `404`, чтобы не раскрывать её существование.
 - Запись в публичную чужую книгу без прав отвечает `403`.
 
+## Секреты
+
+В репозиторий не попадают:
+
+- `.env` — реальные пароли базы и администратора;
+- `.secrets/` — приватный и публичный JWT-ключи (генерируются `generateJwtKeys`);
+- `dist/.secrets/` — те же ключи в переносимой сборке;
+- `selfhosting.env.cmd` — локальные переменные домашнего стенда.
+
+Всё это перечислено в `.gitignore` и `.dockerignore`, поэтому не попадает ни в git,
+ни в контекст `docker build`.
+
+`.env.example` содержит только placeholders: `POSTGRES_PASSWORD` и `APP_ADMIN_PASSWORD`
+намеренно пустые, чтобы запуск без настройки падал с понятным сообщением, а не работал
+с предсказуемыми паролями. Пароль администратора проверяется на длину (≥12) и словарность.
+
+Google OAuth: `GOOGLE_CLIENT_ID` — не секрет, он публичен и уходит в браузер;
+`GOOGLE_CLIENT_SECRET` проекту не нужен и нигде не хранится.
+
 ## Популярные ошибки
 
 ### `web` не стартует: не заданы `APP_ADMIN_EMAIL` / `APP_ADMIN_PASSWORD`
@@ -684,12 +703,12 @@ OpenAPI JSON: `http://localhost:8080/v3/api-docs`.
 Симптом:
 
 ```text
-IllegalStateException: Для профиля web обязательны APP_ADMIN_EMAIL и APP_ADMIN_PASSWORD.
+IllegalStateException: Для профилей web и local-self-hosting обязательны APP_ADMIN_EMAIL и APP_ADMIN_PASSWORD.
 ```
 
-Причина: профиль `web` требует явных учётных данных администратора.
-В `local` есть дефолтный `admin@admin.com` / `admin`, в `web` дефолта нет —
-это защита от появления стандартной админки в интернете.
+Причина: профили `web` и `local-self-hosting` требуют явных учётных данных администратора.
+В `local` есть дефолтный `admin@admin.com` / `admin`, в остальных дефолта нет —
+это защита от появления стандартной админки в интернете или домашней сети.
 
 Решение:
 
@@ -698,6 +717,9 @@ APP_ADMIN_EMAIL=admin@example.com
 APP_ADMIN_PASSWORD=<strong-password>
 .\gradlew.bat bootRun --args="--spring.profiles.active=web"
 ```
+
+Пароль должен быть не короче 12 символов и не из словаря: значения вида `change-me-too`
+приложение отклоняет с сообщением `APP_ADMIN_PASSWORD слишком простой`.
 
 ### `web` не стартует: не заданы JWT-ключи
 
