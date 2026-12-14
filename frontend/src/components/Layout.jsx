@@ -33,11 +33,11 @@ export default function Layout() {
             ReceiptBook
           </Link>
           <nav className="flex items-center gap-4 text-sm">
+            <SearchBox />
+
             {status === 'authenticated' ? <NotificationBell /> : null}
 
             <Link to="/catalog">Книги</Link>
-
-            <SearchBox />
 
             {status === 'unknown' ? (
               <span className="text-slate-400 dark:text-slate-500">Проверяем сессию…</span>
