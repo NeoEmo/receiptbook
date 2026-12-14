@@ -1,4 +1,9 @@
-import { STYLE_CLASSIC, STYLE_PAPER, STYLE_SAGE } from '../features/theme/themeSlice'
+import {
+  STYLE_CLASSIC,
+  STYLE_PAPER,
+  STYLE_PINE,
+  STYLE_SAGE,
+} from '../features/theme/themeSlice'
 
 const styleOptions = [
   {
@@ -26,6 +31,15 @@ const styleOptions = [
     preview: {
       light: { bg: '#e6eee3', card: '#fdfdfb', accent: '#3b6f39', text: '#2c402c' },
       dark: { bg: '#142115', card: '#1f3020', accent: '#97c08f', text: '#dcecd8' },
+    },
+  },
+  {
+    value: STYLE_PINE,
+    label: 'Хвойный лес',
+    description: 'Насыщенный зелёный фон, солнечный лайм',
+    preview: {
+      light: { bg: '#d9e8d0', card: '#f7fcf2', accent: '#3b6a1d', text: '#203728' },
+      dark: { bg: '#0a140e', card: '#14261b', accent: '#7fbc45', text: '#bfd7b3' },
     },
   },
 ]
@@ -63,8 +77,8 @@ function StylePreview({ colors }) {
 /**
  * Выбор стиля оформления: карточки с превью светлой и тёмной версии.
  * @param {object} props
- * @param {'paper'|'classic'|'sage'} props.value
- * @param {(value: 'paper'|'classic'|'sage') => void} props.onChange
+ * @param {'paper'|'classic'|'sage'|'pine'} props.value
+ * @param {(value: 'paper'|'classic'|'sage'|'pine') => void} props.onChange
  */
 export default function StylePicker({ value, onChange }) {
   return (

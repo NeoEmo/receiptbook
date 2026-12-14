@@ -14,6 +14,7 @@ const THEME_COLORS = {
   paper: { light: '#f3ebd9', dark: '#1d1810' },
   classic: { light: '#e9eef4', dark: '#131920' },
   sage: { light: '#e6eee3', dark: '#142115' },
+  pine: { light: '#d9e8d0', dark: '#0a140e' },
 }
 
 function applyAppearance(mode, style) {

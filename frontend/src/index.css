@@ -116,6 +116,38 @@
     --color-sky-900: #234b26;
   }
 
+  /* «Хвойный лес»: глубокий ельник и солнечная поляна. */
+  html[data-style='pine'] {
+    --color-white: #f7fcf2;
+
+    --color-slate-50: #e9f3e3;
+    --color-slate-100: #d9e8d0;
+    --color-slate-200: #bfd7b3;
+    --color-slate-300: #9dbf92;
+    --color-slate-400: #72996b;
+    --color-slate-500: #577d52;
+    --color-slate-600: #3f6240;
+    --color-slate-700: #2e4c32;
+    --color-slate-800: #203728;
+    --color-slate-900: #14261b;
+    --color-slate-950: #0a140e;
+
+    --color-sky-50: #eef8e1;
+    --color-sky-100: #ddf1c5;
+    --color-sky-200: #c2e69c;
+    --color-sky-300: #a0d36d;
+    --color-sky-400: #7fbc45;
+    --color-sky-500: #5f9e2c;
+    --color-sky-600: #4a7f24;
+    --color-sky-700: #3b6a1d;
+    --color-sky-800: #30571a;
+    --color-sky-900: #274718;
+
+    --shadow-sm: 0 1px 2px 0 rgb(10 20 14 / 0.08), 0 1px 3px 0 rgb(10 20 14 / 0.06);
+    --shadow-md: 0 4px 10px -2px rgb(10 20 14 / 0.12), 0 2px 6px -2px rgb(10 20 14 / 0.09);
+    --shadow-lg: 0 12px 24px -6px rgb(10 20 14 / 0.18), 0 4px 10px -4px rgb(10 20 14 / 0.1);
+  }
+
   html {
     color-scheme: light;
     /* на мобильных не мигает серая плашка при тапе по кнопкам и ссылкам */
