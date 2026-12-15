@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import {
   useGetNotificationsQuery,
@@ -6,7 +7,7 @@ import {
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
 } from '../api/notificationsApi'
-import { unreadBadgeText } from '../utils/notifications'
+import { notificationPanelPosition, unreadBadgeText } from '../utils/notifications'
 import NotificationItem from './NotificationItem'
 
 function BellIcon({ className = 'h-5 w-5' }) {
@@ -31,10 +32,16 @@ function BellIcon({ className = 'h-5 w-5' }) {
 /**
  * Колокольчик в шапке: бейдж непрочитанных и панель с последними уведомлениями.
  * Счётчик опрашивается раз в минуту и обновляется при возврате фокуса.
+ *
+ * Панель рендерится в портал и позиционируется `fixed` по кнопке: на телефоне
+ * колокольчик стоит левее центра, и обычный `absolute right-0` уводил панель
+ * за левый край экрана.
  */
 export default function NotificationBell() {
   const [open, setOpen] = useState(false)
-  const containerRef = useRef(null)
+  const [position, setPosition] = useState(null)
+  const buttonRef = useRef(null)
+  const panelRef = useRef(null)
 
   const unreadQuery = useGetUnreadCountQuery(undefined, {
     pollingInterval: 60000,
@@ -50,41 +57,73 @@ export default function NotificationBell() {
 
   const badge = unreadBadgeText(unreadQuery.data?.count)
 
+  const toggleOpen = () => {
+    if (open) {
+      setOpen(false)
+      return
+    }
+
+    const rect = buttonRef.current?.getBoundingClientRect()
+
+    if (!rect) {
+      return
+    }
+
+    setPosition(
+      notificationPanelPosition(rect, {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      }),
+    )
+    setOpen(true)
+  }
+
   useEffect(() => {
     if (!open) {
       return undefined
     }
 
+    const close = () => setOpen(false)
+
     const handlePointerDown = (event) => {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
-        setOpen(false)
+      if (
+        !panelRef.current?.contains(event.target) &&
+        !buttonRef.current?.contains(event.target)
+      ) {
+        close()
       }
     }
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
-        setOpen(false)
+        close()
       }
     }
 
     document.addEventListener('mousedown', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('resize', close)
+    // скролл страницы закрывает панель; скролл списка внутри неё — нет
+    window.addEventListener('scroll', close)
 
     return () => {
       document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('resize', close)
+      window.removeEventListener('scroll', close)
     }
   }, [open])
 
   return (
-    <div className="relative" ref={containerRef}>
+    <>
       <button
+        ref={buttonRef}
         type="button"
         className="relative inline-flex items-center text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
         aria-label={badge ? `Уведомления, непрочитанных: ${badge}` : 'Уведомления'}
         aria-expanded={open}
         aria-haspopup="true"
-        onClick={() => setOpen((previous) => !previous)}
+        onClick={toggleOpen}
       >
         <BellIcon />
         {badge ? (
@@ -94,61 +133,73 @@ export default function NotificationBell() {
         ) : null}
       </button>
 
-      {open ? (
-        <div className="absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
-          <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2 dark:border-slate-800">
-            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Уведомления
-            </span>
-            <button
-              type="button"
-              className="text-xs text-sky-700 hover:text-sky-900 disabled:opacity-50 dark:text-sky-400 dark:hover:text-sky-300"
-              disabled={isMarkingAll || !unreadQuery.data?.count}
-              onClick={() => markAll()}
+      {open && position
+        ? createPortal(
+            <div
+              ref={panelRef}
+              style={{
+                top: position.top,
+                left: position.left,
+                width: position.width,
+                maxHeight: position.maxHeight,
+              }}
+              className="fixed z-50 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
             >
-              Прочитать все
-            </button>
-          </div>
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2 dark:border-slate-800">
+                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Уведомления
+                </span>
+                <button
+                  type="button"
+                  className="text-xs text-sky-700 hover:text-sky-900 disabled:opacity-50 dark:text-sky-400 dark:hover:text-sky-300"
+                  disabled={isMarkingAll || !unreadQuery.data?.count}
+                  onClick={() => markAll()}
+                >
+                  Прочитать все
+                </button>
+              </div>
 
-          {listQuery.isLoading ? (
-            <p className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              Загружаем…
-            </p>
-          ) : null}
+              {listQuery.isLoading ? (
+                <p className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                  Загружаем…
+                </p>
+              ) : null}
 
-          {listQuery.error ? (
-            <p className="px-4 py-6 text-center text-sm text-red-700 dark:text-red-300">
-              Не удалось загрузить уведомления
-            </p>
-          ) : null}
+              {listQuery.error ? (
+                <p className="px-4 py-6 text-center text-sm text-red-700 dark:text-red-300">
+                  Не удалось загрузить уведомления
+                </p>
+              ) : null}
 
-          {!listQuery.isLoading && !listQuery.error && listQuery.data?.items?.length ? (
-            <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
-              {listQuery.data.items.map((notification) => (
-                <NotificationItem
-                  key={notification.id}
-                  notification={notification}
-                  isMarking={isMarking}
-                  onRead={(id) => markRead(id)}
-                  onNavigate={() => setOpen(false)}
-                />
-              ))}
-            </ul>
-          ) : null}
+              {!listQuery.isLoading && !listQuery.error && listQuery.data?.items?.length ? (
+                <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
+                  {listQuery.data.items.map((notification) => (
+                    <NotificationItem
+                      key={notification.id}
+                      notification={notification}
+                      isMarking={isMarking}
+                      onRead={(id) => markRead(id)}
+                      onNavigate={() => setOpen(false)}
+                    />
+                  ))}
+                </ul>
+              ) : null}
 
-          {!listQuery.isLoading && !listQuery.error && !listQuery.data?.items?.length ? (
-            <p className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              Уведомлений пока нет
-            </p>
-          ) : null}
+              {!listQuery.isLoading && !listQuery.error && !listQuery.data?.items?.length ? (
+                <p className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                  Уведомлений пока нет
+                </p>
+              ) : null}
 
-          <div className="border-t border-slate-200 px-4 py-2 text-center dark:border-slate-800">
-            <Link to="/notifications" className="text-sm" onClick={() => setOpen(false)}>
-              Все уведомления
-            </Link>
-          </div>
-        </div>
-      ) : null}
-    </div>
+              <div className="border-t border-slate-200 px-4 py-2 text-center dark:border-slate-800">
+                <Link to="/notifications" className="text-sm" onClick={() => setOpen(false)}>
+                  Все уведомления
+                </Link>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   )
 }

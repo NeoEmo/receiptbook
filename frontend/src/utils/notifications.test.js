@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { notificationHref, unreadBadgeText } from './notifications'
+import {
+  notificationHref,
+  notificationPanelPosition,
+  unreadBadgeText,
+} from './notifications'
 
 describe('unreadBadgeText', () => {
   it('скрывает бейдж без непрочитанных', () => {
@@ -33,5 +37,37 @@ describe('notificationHref', () => {
     expect(notificationHref({ targetType: 'BOOK', targetId: null })).toBeNull()
     expect(notificationHref({})).toBeNull()
     expect(notificationHref(null)).toBeNull()
+  })
+})
+
+describe('notificationPanelPosition', () => {
+  it('зажимает панель по левому краю на телефоне', () => {
+    const position = notificationPanelPosition(
+      { left: 141, bottom: 44 },
+      { width: 393, height: 873 },
+    )
+
+    expect(position.width).toBe(320)
+    expect(position.left).toBe(65)
+    expect(position.top).toBe(50)
+    expect(position.right ?? position.left + position.width).toBeLessThanOrEqual(393 - 8)
+  })
+
+  it('не уходит за левый и правый край', () => {
+    const leftEdge = notificationPanelPosition({ left: 4, bottom: 40 }, { width: 393, height: 873 })
+    expect(leftEdge.left).toBe(8)
+
+    const desktop = notificationPanelPosition({ left: 760, bottom: 40 }, { width: 1000, height: 700 })
+    expect(desktop.left).toBe(672)
+  })
+
+  it('сужает панель на очень узком экране и ограничивает высоту', () => {
+    const position = notificationPanelPosition(
+      { left: 120, bottom: 300 },
+      { width: 300, height: 420 },
+    )
+
+    expect(position.width).toBe(284)
+    expect(position.maxHeight).toBe(120)
   })
 })

@@ -150,6 +150,9 @@
 
   html {
     color-scheme: light;
+    /* на Android Chrome горизонтальный вылет раздувает innerWidth и ломает
+       fixed-панели; страница сама по себе горизонтально не скроллится */
+    overflow-x: hidden;
     /* на мобильных не мигает серая плашка при тапе по кнопкам и ссылкам */
     -webkit-tap-highlight-color: transparent;
   }

@@ -61,7 +61,7 @@ export default function ProfileMenu({ name, onLogout }) {
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        className="inline-flex max-w-[12rem] items-center gap-1 text-slate-700 transition-colors hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+        className="inline-flex min-w-0 max-w-16 items-center gap-1 text-slate-700 transition-colors hover:text-slate-900 sm:max-w-[12rem] dark:text-slate-300 dark:hover:text-white"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((previous) => !previous)}
