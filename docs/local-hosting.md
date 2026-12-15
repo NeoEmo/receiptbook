@@ -93,6 +93,32 @@ powershell -ExecutionPolicy Bypass -File scripts\selfhosting\start.ps1
 
 Flyway при первом старте сам создаст схему из `db/migration/postgresql`.
 
+### Остановка и обновление
+
+```powershell
+# остановить приложение (база продолжает работать)
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\stop.ps1
+
+# остановить приложение и PostgreSQL
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\stop.ps1 -IncludeDb
+```
+
+`stop.ps1` гасит супервизор `run-lan.cmd` и `java -jar receiptbook.jar` и ждёт,
+пока освободится порт 8080. `-IncludeDb` делает `docker compose stop postgres`:
+контейнер и том сохраняются, следующий `start.ps1` поднимет базу обратно.
+
+Обновление версии:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\stop.ps1
+make dist            # или .\gradlew.bat dist
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\start.ps1
+```
+
+PostgreSQL при обновлении можно не останавливать: новые миграции Flyway применятся
+при старте. Если `dist` пересобран на Windows, `run.cmd`/`run.sh` получат права
+заново — это делает Gradle.
+
 ## 4. Открыть с телефона
 
 `start.ps1` печатает LAN-адрес. Если нужен вручную — `ipconfig`, `IPv4-адрес`

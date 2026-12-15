@@ -12,6 +12,7 @@
 |---|---|
 | `first-run.ps1` | Первичная настройка: проверяет `dist`, создаёт конфиг, запускает всё, с `-InstallTasks` регистрирует задачи планировщика |
 | `start.ps1` | Обычный запуск после перезагрузки: Docker → PostgreSQL → приложение → health-check, печатает адреса |
+| `stop.ps1` | Остановка приложения (гасит и супервизор, и java) и ждёт освобождения порта 8080; `-IncludeDb` останавливает ещё и PostgreSQL |
 | `backup.ps1` | Дамп PostgreSQL (`pg_dump --clean --if-exists`) в `%USERPROFILE%\receiptbook-backups`, ротация 14 дней; `-IncludeUploads` добавляет архив `uploads` |
 | `restore.ps1` | Восстановление из дампа: страховочный дамп текущей базы → подтверждение → стоп приложения → очистка схемы → `psql -f` → запуск приложения |
 
@@ -80,6 +81,32 @@ ReceiptBook запущен.
   На этом ПК: http://localhost:8080
   С телефона: http://192.168.1.102:8080
 ```
+
+## Остановка и обновление
+
+```powershell
+# остановить приложение (PostgreSQL продолжает работать)
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\stop.ps1
+
+# остановить приложение и PostgreSQL
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\stop.ps1 -IncludeDb
+```
+
+`stop.ps1` гасит и супервизор `run-lan.cmd`, и сам `java -jar`, поэтому процесс не
+перезапустится через 5 секунд. Если приложение уже не запущено — просто сообщает
+об этом. `-IncludeDb` делает `docker compose stop postgres`: контейнер и том
+сохраняются, `start.ps1` поднимет базу обратно.
+
+Обновление версии:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\stop.ps1
+make dist            # или .\gradlew.bat dist — пересобрать jar и dist\selfhosting
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\start.ps1
+```
+
+PostgreSQL при обновлении можно не останавливать. Миграции Flyway применятся
+автоматически при старте новой версии.
 
 ## Бэкап и восстановление
 

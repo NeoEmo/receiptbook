@@ -175,6 +175,9 @@ tasks.register<Sync>("dist") {
         into("selfhosting")
     }
     from(layout.projectDirectory.file("docker-compose.local-pg.yml"))
+    preserve {
+        include("logs/**")
+    }
     doLast {
         layout.projectDirectory.file("dist/run.sh").asFile.setExecutable(true)
     }

@@ -97,19 +97,6 @@ function Test-Health {
     }
 }
 
-function Stop-App {
-    $processes = Get-CimInstance Win32_Process | Where-Object {
-        $_.ProcessId -ne $PID -and $_.CommandLine -and (
-            $_.CommandLine -like "*run-lan.cmd*" -or $_.CommandLine -like "*receiptbook.jar*"
-        )
-    }
-    foreach ($process in $processes) {
-        Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
-    }
-    # Дать приложению отпустить соединения с базой.
-    Start-Sleep -Seconds 2
-}
-
 $DistDir = Resolve-DistDir $DistDir
 if (-not (Test-ContainerRunning)) {
     throw "Контейнер $ContainerName не запущен. Сначала выполните scripts\selfhosting\start.ps1"
@@ -150,7 +137,8 @@ if (-not $Force) {
 }
 
 Write-Host "Останавливаю приложение..."
-Stop-App
+& (Join-Path $PSScriptRoot "stop.ps1") -DistDir $DistDir
+Start-Sleep -Seconds 1
 
 Write-Host "Очищаю схему public..."
 $drop = Invoke-Docker @(
