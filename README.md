@@ -477,10 +477,14 @@ dist/
   receiptbook.jar
   .secrets/
   run.cmd                       локальный запуск (H2, 127.0.0.1)
-  run-lan.cmd                   self-hosting (PostgreSQL, 0.0.0.0)
-  selfhosting.env.example.cmd   образец переменных для run-lan.cmd
+  run.sh
   docker-compose.local-pg.yml   PostgreSQL для self-hosting
+  selfhosting/                  first-run/start/backup/restore + run-lan.cmd + README
 ```
+
+Локальный self-hosting (PostgreSQL, доступ по сети): `scripts/selfhosting/first-run.ps1`
+и [`scripts/selfhosting/README.md`](scripts/selfhosting/README.md), полный гайд —
+[`docs/local-hosting.md`](docs/local-hosting.md).
 
 Запуск:
 
@@ -684,7 +688,8 @@ OpenAPI JSON: `http://localhost:8080/v3/api-docs`.
 - `.env` — реальные пароли базы и администратора;
 - `.secrets/` — приватный и публичный JWT-ключи (генерируются `generateJwtKeys`);
 - `dist/.secrets/` — те же ключи в переносимой сборке;
-- `selfhosting.env.cmd` — локальные переменные домашнего стенда.
+- `selfhosting.env.cmd` — локальные переменные домашнего стенда
+  (`%USERPROFILE%\.receiptbook\selfhosting.env.cmd`).
 
 Всё это перечислено в `.gitignore` и `.dockerignore`, поэтому не попадает ни в git,
 ни в контекст `docker build`.

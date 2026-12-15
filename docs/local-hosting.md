@@ -6,6 +6,9 @@
 Профиль `local-self-hosting` отличается от `local` тем, что использует PostgreSQL,
 не поднимает H2-консоль и требует явных учётных данных администратора.
 
+Готовые скрипты запуска, бэкапа и восстановления — в [`scripts/selfhosting/`](../scripts/selfhosting/README.md).
+Здесь — как всё устроено и что делать, если что-то не работает.
+
 ## Что нужно
 
 - JDK 25 в `PATH` (`java -version`).
@@ -25,21 +28,27 @@ make dist
 dist/
   receiptbook.jar               приложение с фронтендом внутри
   run.cmd                       локальный запуск на H2, только этот ПК
-  run-lan.cmd                   self-hosting: PostgreSQL, доступ по сети
-  selfhosting.env.example.cmd   образец переменных
+  run.sh
   docker-compose.local-pg.yml   база
   .secrets/                     JWT-ключи
+  selfhosting/
+    first-run.ps1               первичная настройка и запуск
+    start.ps1                   обычный запуск после перезагрузки
+    backup.ps1                  дамп PostgreSQL
+    restore.ps1                 восстановление из дампа
+    run-lan.cmd                 супервизор процесса (env + лог + перезапуск)
+    selfhosting.env.example.cmd образец переменных
+    README.md
 ```
 
-## 2. Заполнить переменные
+## 2. Первичная настройка
 
-```cmd
-cd dist
-copy selfhosting.env.example.cmd selfhosting.env.cmd
-notepad selfhosting.env.cmd
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\first-run.ps1
 ```
 
-Обязательно поменяйте:
+При первом запуске скрипт создаст файл конфигурации
+`%USERPROFILE%\.receiptbook\selfhosting.env.cmd` и попросит заполнить:
 
 ```cmd
 set "APP_ADMIN_EMAIL=you@example.com"
@@ -57,65 +66,38 @@ set "APP_ADMIN_PASSWORD=длинный-пароль"
 Важно: если том базы уже создан, смена этой переменной не изменит пароль в PostgreSQL —
 нужно либо пересоздать том, либо выполнить `ALTER USER` в базе.
 
-`selfhosting.env.cmd` не коммитится: он в `.gitignore`.
+`selfhosting.env.cmd` не коммитится: он в `.gitignore`, лежит в `%USERPROFILE%\.receiptbook`
+и переживает пересборку `dist`.
 
-## 3. Поднять базу
+После заполнения `first-run.ps1` поднимает PostgreSQL, запускает приложение и печатает адреса.
 
-```bash
-docker compose -f dist/docker-compose.local-pg.yml up -d
-docker compose -f dist/docker-compose.local-pg.yml ps
+## 3. Обычный запуск
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\start.ps1
 ```
+
+Скрипт идемпотентен: поднимает Docker Desktop, если он не запущен, поднимает
+контейнер PostgreSQL и ждёт `healthy`, запускает приложение (если оно ещё не
+отвечает), ждёт `/actuator/health` и печатает адреса.
 
 Порт `5433` проброшен только на `127.0.0.1` — из сети база не видна.
-
 Хост-порт 5433, а не 5432, чтобы не конфликтовать с локальными установками PostgreSQL.
 
-## 4. Запустить приложение
+Если раньше поднимался локальный compose (`docker-compose.yml`, H2), его контейнер
+занимает порт 8080 — остановить: `docker compose down`.
 
-Сначала освободить порт 8080: если раньше поднимался локальный compose
-(`docker-compose.yml`), его контейнер уже сидит на этом порту.
-
-```bash
-docker compose down
-```
-
-Затем:
-
-```cmd
-cd dist
-run-lan.cmd
-```
-
-Скрипт читает `selfhosting.env.cmd`, запускает jar на `0.0.0.0:8080` с профилем
-`local-self-hosting`, пишет лог в `logs/app.log` и перезапускает процесс через 5 секунд,
-если тот упал. Остановить — `Ctrl+C`.
-
-Проверка, что порт занят приложением:
-
-```cmd
-netstat -ano | findstr :8080
-```
-
-В выводе нужна строка с `0.0.0.0:8080` и статусом `LISTENING`.
-
-Проверка HTTP:
-
-```bash
-curl http://localhost:8080/actuator/health
-```
+Сам процесс запускает `run-lan.cmd`: читает `selfhosting.env.cmd`, запускает jar на
+`0.0.0.0:8080` с профилем `local-self-hosting`, пишет лог в `logs/app.log` и
+перезапускает процесс через 5 секунд, если тот упал.
 
 Flyway при первом старте сам создаст схему из `db/migration/postgresql`.
 
-## 5. Открыть с телефона
+## 4. Открыть с телефона
 
-Узнать адрес ПК:
-
-```cmd
-ipconfig
-```
-
-Нужен `IPv4-адрес` активного адаптера, например `192.168.1.50`. На телефоне:
-`http://192.168.1.50:8080`. Телефон и ПК — в одной сети WiFi.
+`start.ps1` печатает LAN-адрес. Если нужен вручную — `ipconfig`, `IPv4-адрес`
+активного адаптера, например `192.168.1.50`. На телефоне: `http://192.168.1.50:8080`.
+Телефон и ПК — в одной сети WiFi.
 
 > Запрос с самого ПК по его же адресу ничего не проверяет: трафик идёт мимо файрвола.
 > Реальная проверка — только с другого устройства.
@@ -129,7 +111,7 @@ netstat -ano | findstr :8080
 ```
 
 Нужно `0.0.0.0:8080` или `[::]:8080`. Если там `127.0.0.1:8080` — приложение
-запущено без `--server.address=0.0.0.0` (например, через `run.cmd`, а не `run-lan.cmd`).
+запущено без `--server.address=0.0.0.0` (например, через `run.cmd`, а не `start.ps1`).
 
 **2. Файрвол и категория сети**
 
@@ -163,6 +145,7 @@ Set-NetConnectionProfile -InterfaceAlias "Ethernet" -NetworkCategory Private
 
 Клиент VPN с kill-switch или «блокировкой локальной сети» режет доступ к ПК из
 локальной сети, даже когда файрвол выключен. Проверить: выключить VPN и повторить.
+`start.ps1` выбирает LAN-адрес по физическому адаптеру, VPN-туннели пропускает.
 
 **4. Изоляция клиентов на роутере**
 
@@ -179,28 +162,32 @@ Set-NetConnectionProfile -InterfaceAlias "Ethernet" -NetworkCategory Private
 wsl --shutdown
 ```
 
-## 6. Автозапуск и бэкапы
+## 5. Автозапуск и бэкапы
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\install-local-task.ps1 -DistDir .\dist
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\first-run.ps1 -InstallTasks
 ```
 
-Скрипт создаёт две задачи планировщика:
+Регистрирует две задачи планировщика:
 
-- `ReceiptBook` — запуск `run-lan.cmd` при входе пользователя;
-- `ReceiptBook Backup` — ежедневно в 04:00 `pg_dump` + архив uploads в
-  `%USERPROFILE%\receiptbook-backups`, хранение 14 дней.
+- `ReceiptBook` — запуск `start.ps1` при входе пользователя (Docker, база, приложение);
+- `ReceiptBook Backup` — ежедневно в 04:00 `backup.ps1` (`pg_dump` в
+  `%USERPROFILE%\receiptbook-backups`, хранение 14 дней).
 
-Ручной бэкап:
+Бэкап и восстановление вручную:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\backup-local-task.ps1 -DistDir .\dist
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\backup.ps1
+powershell -ExecutionPolicy Bypass -File scripts\selfhosting\restore.ps1
 ```
+
+`restore.ps1` перед заменой делает страховочный дамп текущей базы и спрашивает
+подтверждение (`-Force` — без вопроса).
 
 Не забыть в настройках питания: «не засыпать при подключении к сети», иначе сервер
 будет «падать» вместе с ноутбуком.
 
-## 7. DBeaver
+## 6. DBeaver
 
 Туннели не нужны, база локальная:
 
@@ -208,11 +195,15 @@ powershell -ExecutionPolicy Bypass -File scripts\backup-local-task.ps1 -DistDir 
 |---|---|
 | Хост | `localhost` |
 | Порт | `5433` |
-| База | `receiptbook` |
+| База данных | `receiptbook` |
 | Пользователь | `receiptbook` |
-| Пароль | из `selfhosting.env.cmd` |
+| Пароль | из `selfhosting.env.cmd` (`APP_DB_PASSWORD`) |
 
-## 8. Доступ извне (по желанию)
+Важно: в поле «База данных» нужно указать именно `receiptbook`. Если оставить
+значение по умолчанию `postgres`, таблиц не будет — схема лежит в базе `receiptbook`.
+Проверить, где вы находитесь: `SELECT current_database();`, переключиться: `\c receiptbook`.
+
+## 7. Доступ извне (по желанию)
 
 Если хочется открывать рецепты не только из дома — Tailscale, без проброса портов:
 
@@ -227,6 +218,7 @@ powershell -ExecutionPolicy Bypass -File scripts\backup-local-task.ps1 -DistDir 
 - Профиль не рассчитан на публичный интернет: нет H2-консоли, но и TLS нет.
   Для выхода наружу — либо Tailscale, либо переезд на сервер.
 - Пароль базы меняется только на чистом томе.
+- `docker compose ... down -v` удаляет том с базой. Не запускать.
 
 ## Переезд на сервер
 
